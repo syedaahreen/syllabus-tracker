@@ -1,0 +1,83 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Announcements — Syllabus Tracker{% endblock %}
+{% block page_title %}Announcements{% endblock %}
+{% block page_subtitle %}{% if profile.role == 'teacher' %}Post announcements for your students{% else %}Latest announcements from your teachers{% endif %}{% endblock %}
+
+{% block content %}
+
+{% if profile.role == 'teacher' %}
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-header">
+    <div class="card-title">📢 New Announcement</div>
+  </div>
+  <form method="POST">
+    {% csrf_token %}
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div>
+        <label class="form-label">Title</label>
+        <input type="text" name="title" class="form-input" placeholder="e.g. Exam next week!" required>
+      </div>
+      <div>
+        <label class="form-label">Message</label>
+        <textarea name="content" class="form-input" rows="3" placeholder="Write your announcement here..." required></textarea>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary">Post Announcement</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">📋 All Announcements</div>
+    <span class="badge badge-muted">{{ announcements.count }}</span>
+  </div>
+
+  {% if announcements %}
+  <div style="display:flex;flex-direction:column;gap:14px;">
+    {% for ann in announcements %}
+    <div style="
+      padding:16px 18px;
+      background:var(--bg-elevated);
+      border:1px solid var(--border);
+      border-left: 3px solid #f4c141;
+      border-radius:var(--radius);">
+      <div style="display:flex;align-items:start;justify-content:space-between;gap:12px;">
+        <div style="flex:1;">
+          <div style="font-size:0.95rem;font-weight:700;color:var(--text-primary);margin-bottom:6px;">
+            {{ ann.title }}
+          </div>
+          <div style="font-size:0.875rem;color:var(--text-secondary);line-height:1.6;">
+            {{ ann.content }}
+          </div>
+          <div class="text-xs text-muted" style="margin-top:8px;">
+            📅 {{ ann.created_at|date:"M d, Y • h:i A" }} &nbsp;·&nbsp;
+            👩‍🏫 {{ ann.teacher.get_full_name|default:ann.teacher.username }}
+          </div>
+        </div>
+        {% if profile.role == 'teacher' and ann.teacher == request.user %}
+        <form method="POST" action="{% url 'announcement_delete' ann.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-ghost btn-sm" style="color:#ef4444;">🗑</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:30px;">
+    <div class="empty-state-icon">📢</div>
+    <h3>No announcements yet</h3>
+    {% if profile.role == 'teacher' %}
+    <p>Post your first announcement above</p>
+    {% else %}
+    <p>Your teacher hasn't posted anything yet</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

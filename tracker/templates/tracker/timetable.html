@@ -1,0 +1,162 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Timetable — Syllabus Tracker{% endblock %}
+{% block page_title %}Timetable{% endblock %}
+{% block page_subtitle %}Your weekly class schedule{% endblock %}
+
+{% block top_actions %}
+<button data-modal="addEntryModal" class="btn btn-primary">+ Add Class</button>
+{% endblock %}
+
+{% block content %}
+
+<!-- Weekly Grid -->
+<div class="card" style="margin-bottom:24px;overflow-x:auto;">
+  <div class="card-header">
+    <div class="card-title">📅 Weekly Schedule</div>
+    <button data-modal="addEntryModal" class="btn btn-primary btn-sm">+ Add Class</button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:12px;min-width:700px;">
+    {% for day_entries in days %}
+    <div>
+      <div style="text-align:center;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:10px;padding:8px;background:var(--bg-elevated);border-radius:var(--radius-sm);">
+        {% if forloop.counter0 == 0 %}Mon
+        {% elif forloop.counter0 == 1 %}Tue
+        {% elif forloop.counter0 == 2 %}Wed
+        {% elif forloop.counter0 == 3 %}Thu
+        {% elif forloop.counter0 == 4 %}Fri
+        {% elif forloop.counter0 == 5 %}Sat
+        {% else %}Sun{% endif %}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;min-height:120px;">
+        {% for entry in day_entries %}
+        <div style="
+          background:{{ entry.subject.color }}22;
+          border:1px solid {{ entry.subject.color }}44;
+          border-left:3px solid {{ entry.subject.color }};
+          border-radius:var(--radius-sm);
+          padding:8px 10px;
+          position:relative;">
+          <div style="font-size:0.78rem;font-weight:700;color:{{ entry.subject.color }};">
+            {{ entry.subject.name }}
+          </div>
+          <div style="font-size:0.68rem;color:var(--text-muted);margin-top:2px;">
+            {{ entry.start_time|time:"H:i" }} — {{ entry.end_time|time:"H:i" }}
+          </div>
+          {% if entry.room %}
+          <div style="font-size:0.65rem;color:var(--text-muted);">📍 {{ entry.room }}</div>
+          {% endif %}
+          <form method="post" action="{% url 'timetable_delete' entry.pk %}" style="position:absolute;top:4px;right:4px;">
+            {% csrf_token %}
+            <button type="submit" onclick="return confirm('Delete?')"
+              style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.7rem;padding:2px;">✕</button>
+          </form>
+        </div>
+        {% empty %}
+        <div style="text-align:center;padding:16px 8px;color:var(--text-muted);font-size:0.72rem;border:1px dashed var(--border);border-radius:var(--radius-sm);">
+          No classes
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- All Entries List -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">All Classes</div>
+    <span class="badge badge-muted">{{ entries.count }} total</span>
+  </div>
+
+  {% if entries %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Subject</th>
+        <th>Day</th>
+        <th>Time</th>
+        <th>Room</th>
+        <th>Notes</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in entries %}
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="width:8px;height:8px;border-radius:50%;background:{{ entry.subject.color }};flex-shrink:0;"></div>
+            <span style="font-weight:600;color:var(--text-primary);">{{ entry.subject.name }}</span>
+          </div>
+        </td>
+        <td>{{ entry.get_day_display }}</td>
+        <td>
+          <span class="badge badge-info">{{ entry.start_time|time:"H:i" }} — {{ entry.end_time|time:"H:i" }}</span>
+        </td>
+        <td>{{ entry.room|default:"—" }}</td>
+        <td style="color:var(--text-muted);font-size:0.8rem;">{{ entry.notes|default:"—"|truncatechars:30 }}</td>
+        <td>
+          <form method="post" action="{% url 'timetable_delete' entry.pk %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-icon"
+              onclick="return confirm('Delete this entry?')"
+              style="color:var(--danger);">🗑</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state-icon">📅</div>
+    <h3>No classes yet</h3>
+    <p>Add your class schedule to stay organized</p>
+    <button data-modal="addEntryModal" class="btn btn-primary">+ Add First Class</button>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Add Entry Modal -->
+<div class="modal-overlay" id="addEntryModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📅 Add Class</div>
+      <button class="modal-close" data-modal-close="addEntryModal">✕</button>
+    </div>
+    <form method="post" action="{% url 'timetable_create' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Subject *</label>
+        {{ form.subject }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Day *</label>
+        {{ form.day }}
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Start Time *</label>
+          {{ form.start_time }}
+        </div>
+        <div class="form-group">
+          <label class="form-label">End Time *</label>
+          {{ form.end_time }}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Room / Location</label>
+        {{ form.room }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        {{ form.notes }}
+      </div>
+      <button type="submit" class="btn btn-primary w-full">Add to Timetable</button>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

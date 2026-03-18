@@ -1,0 +1,144 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Profile — Syllabus Tracker{% endblock %}
+{% block page_title %}Profile{% endblock %}
+{% block page_subtitle %}Manage your account settings{% endblock %}
+
+{% block content %}
+
+<div class="grid-2">
+
+  <!-- Profile Form -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">👤 Personal Info</div>
+      </div>
+
+      <form method="post">
+        {% csrf_token %}
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name</label>
+            {{ form.first_name }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name</label>
+            {{ form.last_name }}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          {{ form.email }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Institution</label>
+          {{ form.institution }}
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Course / Degree</label>
+            {{ form.course }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Semester / Year</label>
+            {{ form.semester }}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Bio</label>
+          {{ form.bio }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Daily Study Goal (hours)</label>
+          {{ form.study_goal_hours }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Avatar Color</label>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+  {% with colors="6366f1 8b5cf6 ec4899 ef4444 f97316 eab308 22c55e 06b6d4 3b82f6 14b8a6" %}
+  {% for color in colors.split %}
+  <div style="cursor:pointer;"
+    onclick="document.getElementById('id_avatar_color').value='#{{ color }}';document.querySelectorAll('.avatar-color-dot').forEach(d=>d.style.outline='none');this.querySelector('.avatar-color-dot').style.outline='3px solid white';">
+    <div class="avatar-color-dot"
+      style="width:28px;height:28px;border-radius:50%;background:#{{ color }};
+      {% if profile.avatar_color == '#'|add:color %}outline:3px solid white;outline-offset:2px;{% endif %}">
+    </div>
+  </div>
+  {% endfor %}
+  {% endwith %}
+</div>
+<div style="display:none;">{{ form.avatar_color }}</div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Stats & Info -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+
+    <!-- Avatar Preview -->
+    <div class="card" style="text-align:center;padding:32px;">
+      <div class="avatar" style="background:{{ profile.avatar_color }};width:80px;height:80px;font-size:1.8rem;margin:0 auto 16px;">
+        {{ profile.get_initials }}
+      </div>
+      <div style="font-family:'Fraunces',serif;font-size:1.3rem;font-weight:600;">
+        {{ request.user.get_full_name|default:request.user.username }}
+      </div>
+      <div class="text-muted text-sm" style="margin-top:4px;">@{{ request.user.username }}</div>
+      {% if profile.institution %}
+      <div class="text-sm" style="margin-top:8px;">🏫 {{ profile.institution }}</div>
+      {% endif %}
+      {% if profile.course %}
+      <div class="text-sm" style="margin-top:4px;">📚 {{ profile.course }}{% if profile.semester %} · {{ profile.semester }}{% endif %}</div>
+      {% endif %}
+      <div style="margin-top:16px;">
+        <div class="streak-badge">🔥 {{ streak }} day streak</div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">📊 Your Stats</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--bg-elevated);border-radius:var(--radius-sm);">
+          <span class="text-sm text-muted">Total Subjects</span>
+          <span style="font-family:'Fraunces',serif;font-size:1.2rem;font-weight:700;color:var(--accent-gold);">{{ total_subjects }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--bg-elevated);border-radius:var(--radius-sm);">
+          <span class="text-sm text-muted">Study Sessions</span>
+          <span style="font-family:'Fraunces',serif;font-size:1.2rem;font-weight:700;color:var(--accent-blue);">{{ total_sessions }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--bg-elevated);border-radius:var(--radius-sm);">
+          <span class="text-sm text-muted">Total Study Hours</span>
+          <span style="font-family:'Fraunces',serif;font-size:1.2rem;font-weight:700;color:var(--accent-teal);">{{ total_hours }}h</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--bg-elevated);border-radius:var(--radius-sm);">
+          <span class="text-sm text-muted">Current Streak</span>
+          <span style="font-family:'Fraunces',serif;font-size:1.2rem;font-weight:700;color:var(--warning);">🔥 {{ streak }} days</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--bg-elevated);border-radius:var(--radius-sm);">
+          <span class="text-sm text-muted">Member Since</span>
+          <span class="text-sm font-bold">{{ request.user.date_joined|date:"M Y" }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Danger Zone -->
+    <div class="card" style="border-color:rgba(239,68,68,0.2);">
+      <div class="card-title" style="margin-bottom:12px;color:var(--danger);">⚠️ Account</div>
+      <a href="{% url 'logout' %}" class="btn btn-danger w-full">Sign Out</a>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en" id="html-root">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Syllabus Tracker{% endblock %}</title>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'tracker/style.css' %}?v=10">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    @media screen and (min-width: 769px) {
+      #sidebar-toggle { display: none !important; }
+    }
+    @media screen and (max-width: 768px) {
+      .sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        left: -280px !important;
+        height: 100vh !important;
+        z-index: 100 !important;
+        transition: left 0.3s ease !important;
+        width: 260px !important;
+      }
+      .sidebar.open { left: 0 !important; }
+      .main-content {
+        margin-left: 0 !important;
+        width: 100vw !important;
+        min-width: 0 !important;
+      }
+      .stats-grid { grid-template-columns: 1fr 1fr !important; }
+      .grid-2 { grid-template-columns: 1fr !important; }
+      .top-bar { flex-wrap: wrap; gap: 10px; }
+      .page-title { font-size: 1rem !important; }
+    }
+
+   /* Fix modal scrolling */
+.modal-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  background: rgba(0,0,0,0.6) !important;
+  z-index: 1000 !important;
+  display: none;
+  overflow-y: auto !important;
+}
+.modal-overlay.active {
+  display: block !important;
+}
+.modal {
+  width: 90% !important;
+  max-width: 600px !important;
+  margin: 40px auto !important;
+  position: relative !important;
+  overflow: visible !important;
+}
+    }
+  </style>
+</head>
+<body>
+
+{% if messages %}
+<div class="messages-container">
+  {% for message in messages %}
+  <div class="alert alert-{{ message.tags }}">
+    <span>{% if message.tags == 'success' %}✅{% elif message.tags == 'error' %}❌{% elif message.tags == 'warning' %}⚠️{% else %}ℹ️{% endif %}</span>
+    <span>{{ message }}</span>
+    <button class="alert-dismiss">✕</button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Mobile overlay -->
+<div id="sidebar-overlay" style="
+  display:none;
+  position:fixed;
+  top:0;left:0;right:0;bottom:0;
+  background:rgba(0,0,0,0.5);
+  z-index:99;">
+</div>
+
+<div class="app-shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo">
+        <div class="brand-icon">📚</div>
+        <div>
+          <div class="brand-name">Syllabus Tracker</div>
+          <div class="brand-tagline">Master your learning</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+
+      {% if profile.role == 'principal' %}
+      <div class="nav-section-label">Principal</div>
+      <a href="{% url 'principal_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'principal_dashboard' %}active{% endif %}">
+        <span class="nav-icon">🏫</span> Dashboard
+      </a>
+      <a href="{% url 'principal_monitor' %}" class="nav-item {% if request.resolver_match.url_name == 'principal_monitor' %}active{% endif %}">
+        <span class="nav-icon">👁</span> Monitor
+      </a>
+
+      {% elif profile.role == 'teacher' %}
+      <div class="nav-section-label">Teacher</div>
+      <a href="{% url 'teacher_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'teacher_dashboard' %}active{% endif %}">
+        <span class="nav-icon">👩‍🏫</span> Dashboard
+      </a>
+      <a href="{% url 'subjects_list' %}" class="nav-item {% if 'subject' in request.resolver_match.url_name %}active{% endif %}">
+        <span class="nav-icon">📖</span> Subjects
+      </a>
+      <a href="{% url 'analytics' %}" class="nav-item {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">
+        <span class="nav-icon">📊</span> Analytics
+      </a>
+      <a href="{% url 'timetable' %}" class="nav-item {% if request.resolver_match.url_name == 'timetable' %}active{% endif %}">
+        <span class="nav-icon">📅</span> Timetable
+      </a>
+      <a href="{% url 'leaderboard' %}" class="nav-item {% if request.resolver_match.url_name == 'leaderboard' %}active{% endif %}">
+        <span class="nav-icon">🏆</span> Leaderboard
+      </a>
+      <a href="{% url 'announcements' %}" class="nav-item {% if request.resolver_match.url_name == 'announcements' %}active{% endif %}">
+        <span class="nav-icon">📢</span> Announcements
+      </a>
+      <a href="{% url 'inbox' %}" class="nav-item {% if request.resolver_match.url_name == 'inbox' or request.resolver_match.url_name == 'conversation' %}active{% endif %}">
+        <span class="nav-icon">✉️</span> Inbox
+      </a>
+      <a href="{% url 'resource_library' %}" class="nav-item {% if request.resolver_match.url_name == 'resource_library' %}active{% endif %}">
+        <span class="nav-icon">📚</span> Resources
+      </a>
+      <a href="{% url 'feedback_submit' %}" class="nav-item {% if request.resolver_match.url_name == 'feedback_submit' %}active{% endif %}">
+        <span class="nav-icon">📝</span> Feedback
+      </a>
+
+      {% else %}
+      <div class="nav-section-label">Main</div>
+      <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <span class="nav-icon">⊞</span> Dashboard
+      </a>
+      <a href="{% url 'subjects_list' %}" class="nav-item {% if 'subject' in request.resolver_match.url_name %}active{% endif %}">
+        <span class="nav-icon">📖</span> Subjects
+      </a>
+      <a href="{% url 'study_sessions' %}" class="nav-item {% if 'session' in request.resolver_match.url_name %}active{% endif %}">
+        <span class="nav-icon">⏱</span> Study Log
+      </a>
+      <a href="{% url 'goals' %}" class="nav-item {% if request.resolver_match.url_name == 'goals' %}active{% endif %}">
+        <span class="nav-icon">🎯</span> Goals
+      </a>
+      <a href="{% url 'analytics' %}" class="nav-item {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">
+        <span class="nav-icon">📊</span> Analytics
+      </a>
+      <a href="{% url 'timetable' %}" class="nav-item {% if request.resolver_match.url_name == 'timetable' %}active{% endif %}">
+        <span class="nav-icon">📅</span> Timetable
+      </a>
+      <a href="{% url 'leaderboard' %}" class="nav-item {% if request.resolver_match.url_name == 'leaderboard' %}active{% endif %}">
+        <span class="nav-icon">🏆</span> Leaderboard
+      </a>
+      <a href="{% url 'announcements' %}" class="nav-item {% if request.resolver_match.url_name == 'announcements' %}active{% endif %}">
+        <span class="nav-icon">📢</span> Announcements
+      </a>
+      <a href="{% url 'inbox' %}" class="nav-item {% if request.resolver_match.url_name == 'inbox' or request.resolver_match.url_name == 'conversation' %}active{% endif %}">
+        <span class="nav-icon">✉️</span> Inbox
+      </a>
+      <a href="{% url 'resource_library' %}" class="nav-item {% if request.resolver_match.url_name == 'resource_library' %}active{% endif %}">
+        <span class="nav-icon">📚</span> Resources
+      </a>
+      <a href="{% url 'feedback_submit' %}" class="nav-item {% if request.resolver_match.url_name == 'feedback_submit' %}active{% endif %}">
+        <span class="nav-icon">📝</span> Feedback
+      </a>
+      {% endif %}
+
+      <div class="nav-section-label" style="margin-top:12px;">Account</div>
+      <a href="{% url 'profile' %}" class="nav-item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+        <span class="nav-icon">👤</span> Profile
+      </a>
+      <a href="{% url 'logout' %}" class="nav-item">
+        <span class="nav-icon">↗</span> Sign Out
+      </a>
+
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="{% url 'profile' %}" class="user-card">
+        <div class="avatar" style="background:{{ profile.avatar_color|default:'#6366f1' }};">
+          {{ profile.get_initials }}
+        </div>
+        <div class="user-info">
+          <div class="user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+          <div class="user-role">
+            {% if profile.role == 'teacher' %}👩‍🏫 Teacher
+            {% elif profile.role == 'principal' %}🏫 Principal
+            {% else %}{{ profile.course|default:'Student' }}{% endif %}
+          </div>
+        </div>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <div class="top-bar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button id="sidebar-toggle" style="
+          background:var(--bg-elevated);
+          border:1px solid var(--border);
+          border-radius:8px;
+          padding:8px 10px;
+          cursor:pointer;
+          font-size:1.1rem;
+          color:var(--text-primary);">
+          ☰
+        </button>
+        <div>
+          <div class="page-title">{% block page_title %}{% endblock %}</div>
+          <div class="page-subtitle">{% block page_subtitle %}{% endblock %}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        {% block top_actions %}{% endblock %}
+
+        <!-- Notification Bell -->
+        <a href="{% url 'announcements' %}" style="position:relative;text-decoration:none;font-size:1.3rem;" title="Announcements">
+          🔔
+          {% if unread_announcements and unread_announcements > 0 %}
+          <span style="
+            position:absolute;
+            top:-6px;right:-6px;
+            background:#ef4444;
+            color:white;
+            font-size:0.6rem;
+            font-weight:700;
+            padding:2px 5px;
+            border-radius:20px;
+            min-width:16px;
+            text-align:center;">
+            {{ unread_announcements }}
+          </span>
+          {% endif %}
+        </a>
+      </div>
+    </div>
+
+    <div class="content-area fade-in">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+  // Auto-dismiss messages
+  document.querySelectorAll('.alert').forEach(alert => {
+    setTimeout(() => {
+      alert.style.opacity = '0';
+      alert.style.transform = 'translateX(100%)';
+      alert.style.transition = 'all 0.3s ease';
+      setTimeout(() => alert.remove(), 300);
+    }, 4500);
+  });
+
+  document.querySelectorAll('.alert-dismiss').forEach(btn => {
+    btn.addEventListener('click', () => btn.closest('.alert').remove());
+  });
+
+  // Modal logic
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) { el.classList.add('active'); document.body.style.overflow = 'hidden'; }
+  }
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) { el.classList.remove('active'); document.body.style.overflow = ''; }
+  }
+  document.querySelectorAll('[data-modal]').forEach(btn => {
+    btn.addEventListener('click', () => openModal(btn.dataset.modal));
+  });
+  document.querySelectorAll('[data-modal-close]').forEach(btn => {
+    btn.addEventListener('click', () => closeModal(btn.dataset.modalClose));
+  });
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(overlay.id); });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.active').forEach(o => closeModal(o.id));
+  });
+
+  // Topic status toggle
+  document.querySelectorAll('.topic-status-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const topicId = btn.dataset.topicId;
+      const currentStatus = btn.dataset.status;
+      const cycle = { not_started: 'in_progress', in_progress: 'completed', completed: 'revision', revision: 'not_started' };
+      const nextStatus = cycle[currentStatus] || 'not_started';
+      try {
+        const resp = await fetch(`/topics/${topicId}/status/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+          body: JSON.stringify({ status: nextStatus }),
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data.success) {
+            btn.dataset.status = nextStatus;
+            btn.className = 'topic-status-btn';
+            const icons = { completed: '✓', in_progress: '◑', revision: '↺', not_started: '' };
+            if (['completed','in_progress','revision'].includes(nextStatus)) btn.classList.add(nextStatus);
+            btn.innerHTML = icons[nextStatus] || '';
+            const nameEl = btn.closest('.topic-item')?.querySelector('.topic-name');
+            if (nameEl) nameEl.classList.toggle('completed', nextStatus === 'completed');
+            const fill = document.querySelector('.subject-progress-fill');
+            const pct = document.querySelector('.subject-progress-pct');
+            const count = document.querySelector('.subject-topic-count');
+            if (fill) fill.style.width = `${data.progress}%`;
+            if (pct) pct.textContent = `${data.progress}%`;
+            if (count) count.textContent = `${data.completed}/${data.total} topics`;
+          }
+        }
+      } catch(err) { console.error(err); }
+    });
+  });
+
+  function getCookie(name) {
+    let v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
+    return v ? v[2] : null;
+  }
+
+ // Progress bar animation
+setTimeout(() => {
+  document.querySelectorAll('.progress-bar-fill').forEach(bar => {
+    const target = bar.dataset.width || bar.style.width;
+    if (target) {
+      bar.style.width = '0%';
+      bar.style.transition = 'width 1s ease';
+      setTimeout(() => { bar.style.width = target; }, 100);
+    }
+  });
+}, 200);
+
+  // Mobile sidebar
+  const sidebarToggle = document.getElementById('sidebar-toggle');
+  const sidebar = document.querySelector('.sidebar');
+  const overlay = document.getElementById('sidebar-overlay');
+
+  if (sidebarToggle) {
+    sidebarToggle.addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+      if (overlay) overlay.style.display = sidebar.classList.contains('open') ? 'block' : 'none';
+    });
+  }
+  if (overlay) {
+    overlay.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      overlay.style.display = 'none';
+    });
+  }
+
+});
+</script>
+
+<script>
+// Password toggle - works on all password fields
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('input[type="password"]').forEach(input => {
+    input.style.paddingRight = '42px';
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText = 'position:relative;display:block;width:100%;';
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.appendChild(input);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.innerHTML = '👁️';
+    btn.style.cssText = `
+      position:absolute;
+      right:12px;
+      top:50%;
+      transform:translateY(-50%);
+      background:none;
+      border:none;
+      cursor:pointer;
+      font-size:1.1rem;
+      color:#94a3b8;
+      padding:0;
+      line-height:1;
+      z-index:10;
+    `;
+    wrapper.appendChild(btn);
+    btn.addEventListener('click', () => {
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.innerHTML = '🙈';
+      } else {
+        input.type = 'password';
+        btn.innerHTML = '👁️';
+      }
+    });
+  });
+});
+
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

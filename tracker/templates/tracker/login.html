@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — Syllabus Tracker</title>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'tracker/style.css' %}">
+</head>
+<body>
+
+<div class="auth-page">
+  <div class="auth-bg-deco"></div>
+
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="brand-icon">📚</div>
+      <h1 class="auth-title">Welcome Back</h1>
+      <p class="auth-subtitle">Sign in to continue your learning journey</p>
+    </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}" style="margin-bottom:16px;">
+      <span>{{ message }}</span>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-error" style="margin-bottom:16px;">
+      <span>❌</span>
+      <span>{{ form.non_field_errors.0 }}</span>
+    </div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        {{ form.username }}
+        {% if form.username.errors %}
+        <div class="form-error">{{ form.username.errors.0 }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div style="position:relative;display:block;width:100%;">
+          {{ form.password }}
+          <button type="button" id="togglePassword" style="
+            position:absolute;
+            right:12px;
+            top:50%;
+            transform:translateY(-50%);
+            background:none;
+            border:none;
+            cursor:pointer;
+            font-size:1.1rem;
+            color:#94a3b8;
+            padding:0;
+            line-height:1;
+            z-index:10;">👁️</button>
+        </div>
+        {% if form.password.errors %}
+        <div class="form-error">{{ form.password.errors.0 }}</div>
+        {% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full btn-lg">
+        Sign In →
+      </button>
+    </form>
+
+    <div class="auth-footer-link">
+      Don't have an account? <a href="{% url 'signup' %}">Sign up free</a>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const toggleBtn = document.getElementById('togglePassword');
+  const passwordInput = document.querySelector('input[name="password"]');
+  if (toggleBtn && passwordInput) {
+    passwordInput.style.paddingRight = '42px';
+    toggleBtn.addEventListener('click', () => {
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        toggleBtn.innerHTML = '🙈';
+      } else {
+        passwordInput.type = 'password';
+        toggleBtn.innerHTML = '👁️';
+      }
+    });
+  }
+});
+</script>
+
+</body>
+</html>

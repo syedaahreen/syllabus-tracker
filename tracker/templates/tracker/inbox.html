@@ -1,0 +1,94 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Inbox — Syllabus Tracker{% endblock %}
+{% block page_title %}Inbox{% endblock %}
+{% block page_subtitle %}Your direct messages{% endblock %}
+
+{% block content %}
+
+<div class="grid-2">
+
+  <!-- Contacts -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {% if profile.role == 'teacher' %}🎓 Students{% else %}👩‍🏫 Teachers{% endif %}
+      </div>
+    </div>
+
+    {% if contacts %}
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for contact in contacts %}
+      <a href="{% url 'conversation' contact.pk %}" style="
+        display:flex;align-items:center;gap:12px;
+        padding:12px 14px;
+        background:var(--bg-elevated);
+        border:1px solid var(--border);
+        border-radius:var(--radius);
+        text-decoration:none;
+        transition:var(--transition);">
+        <div class="avatar" style="background:{{ contact.profile.avatar_color|default:'#6366f1' }};">
+          {{ contact.profile.get_initials }}
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:0.875rem;font-weight:600;color:var(--text-primary);">
+            {{ contact.get_full_name|default:contact.username }}
+          </div>
+          <div class="text-xs text-muted">
+            {% if profile.role == 'teacher' %}Student{% else %}Teacher{% endif %}
+          </div>
+        </div>
+        <span style="font-size:0.75rem;color:#f4c141;">Message →</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:30px;">
+      <div class="empty-state-icon">✉️</div>
+      <h3>No contacts yet</h3>
+      <p>No {% if profile.role == 'teacher' %}students{% else %}teachers{% endif %} found</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Recent Conversations -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">💬 Recent Conversations</div>
+    </div>
+
+    {% if conversations %}
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for person in conversations %}
+      <a href="{% url 'conversation' person.pk %}" style="
+        display:flex;align-items:center;gap:12px;
+        padding:12px 14px;
+        background:var(--bg-elevated);
+        border:1px solid var(--border);
+        border-radius:var(--radius);
+        text-decoration:none;
+        transition:var(--transition);">
+        <div class="avatar" style="background:{{ person.profile.avatar_color|default:'#6366f1' }};">
+          {{ person.profile.get_initials }}
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:0.875rem;font-weight:600;color:var(--text-primary);">
+            {{ person.get_full_name|default:person.username }}
+          </div>
+          <div class="text-xs text-muted">Click to open conversation</div>
+        </div>
+        <span style="font-size:0.75rem;color:#f4c141;">Open →</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:30px;">
+      <div class="empty-state-icon">💬</div>
+      <h3>No conversations yet</h3>
+      <p>Start a conversation from the contacts list</p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Delete — Syllabus Tracker{% endblock %}
+{% block page_title %}Delete {{ type }}{% endblock %}
+{% block page_subtitle %}This action cannot be undone{% endblock %}
+
+{% block content %}
+
+<div style="max-width:480px;margin:0 auto;">
+  <div class="card" style="text-align:center;padding:40px;">
+    <div style="font-size:3rem;margin-bottom:16px;">🗑️</div>
+    <h2 style="font-family:'Fraunces',serif;margin-bottom:12px;">Delete {{ type }}?</h2>
+    <p style="color:var(--text-muted);margin-bottom:28px;">
+      Are you sure you want to delete <strong style="color:var(--text-primary);">{{ object }}</strong>?
+      This cannot be undone.
+    </p>
+    <div style="display:flex;gap:12px;justify-content:center;">
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-lg">Yes, Delete</button>
+      </form>
+      <a href="javascript:history.back()" class="btn btn-secondary btn-lg">Cancel</a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

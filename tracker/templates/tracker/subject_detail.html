@@ -1,0 +1,170 @@
+{% extends 'tracker/base.html' %}
+{% block title %}{{ subject.name }} — Syllabus Tracker{% endblock %}
+{% block page_title %}{{ subject.name }}{% endblock %}
+{% block page_subtitle %}{{ subject.code }} · {{ subject.status_label }}{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'subject_edit' subject.pk %}" class="btn btn-secondary">✏️ Edit</a>
+<button data-modal="addTopicModal" class="btn btn-primary">+ Add Topic</button>
+{% endblock %}
+
+{% block content %}
+
+<!-- Progress Overview -->
+<div class="card" style="margin-bottom:24px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+    <div>
+      <div style="font-family:'Fraunces',serif;font-size:3rem;font-weight:700;color:{{ subject.color }};" class="subject-progress-pct">{{ subject.progress_percentage }}%</div>
+      <div class="text-muted text-sm subject-topic-count">{{ subject.completed_topics }}/{{ subject.total_topics_count }} topics completed</div>
+    </div>
+    <div style="display:flex;gap:16px;text-align:center;">
+      <div>
+        <div style="font-family:'Fraunces',serif;font-size:1.5rem;font-weight:700;color:var(--success);">{{ status_counts.completed }}</div>
+        <div class="text-xs text-muted">Done</div>
+      </div>
+      <div>
+        <div style="font-family:'Fraunces',serif;font-size:1.5rem;font-weight:700;color:var(--info);">{{ status_counts.in_progress }}</div>
+        <div class="text-xs text-muted">Active</div>
+      </div>
+      <div>
+        <div style="font-family:'Fraunces',serif;font-size:1.5rem;font-weight:700;color:var(--warning);">{{ status_counts.revision }}</div>
+        <div class="text-xs text-muted">Revision</div>
+      </div>
+      <div>
+        <div style="font-family:'Fraunces',serif;font-size:1.5rem;font-weight:700;color:var(--text-muted);">{{ status_counts.not_started }}</div>
+        <div class="text-xs text-muted">Pending</div>
+      </div>
+    </div>
+  </div>
+  <div class="progress-bar-lg">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill subject-progress-fill"
+        style="width:{{ subject.progress_percentage }}%;--fill-color:{{ subject.color }};--fill-color-light:{{ subject.color }};">
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;gap:20px;margin-top:16px;flex-wrap:wrap;">
+    {% if subject.target_date %}
+    <div class="text-sm">
+      <span class="text-muted">Target:</span>
+      <strong>{{ subject.target_date|date:"M d, Y" }}</strong>
+      {% if subject.days_until_target is not None %}
+        {% if subject.days_until_target < 0 %}
+          <span class="badge badge-danger" style="margin-left:6px;">Overdue</span>
+        {% elif subject.days_until_target == 0 %}
+          <span class="badge badge-warning" style="margin-left:6px;">Due today</span>
+        {% elif subject.days_until_target < 7 %}
+          <span class="badge badge-warning" style="margin-left:6px;">{{ subject.days_until_target }} days left</span>
+        {% else %}
+          <span class="badge badge-success" style="margin-left:6px;">{{ subject.days_until_target }} days left</span>
+        {% endif %}
+      {% endif %}
+    </div>
+    {% endif %}
+    <div class="text-sm">
+      <span class="text-muted">Study Time:</span>
+      <strong>{{ total_study_hours }}h logged</strong>
+    </div>
+  </div>
+</div>
+
+<!-- Topics -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Topics</div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span class="badge badge-muted">{{ subject.total_topics_count }} total</span>
+      <button data-modal="addTopicModal" class="btn btn-primary btn-sm">+ Add Topic</button>
+    </div>
+  </div>
+
+  {% if topics %}
+  <div class="topics-list">
+    {% for topic in topics %}
+    <div class="topic-item">
+      <button class="topic-status-btn {{ topic.status }}"
+        data-topic-id="{{ topic.pk }}"
+        data-status="{{ topic.status }}">
+        {% if topic.status == 'completed' %}✓{% endif %}
+        {% if topic.status == 'in_progress' %}◑{% endif %}
+        {% if topic.status == 'revision' %}↺{% endif %}
+      </button>
+      <div style="flex:1;">
+        <div class="topic-name {% if topic.status == 'completed' %}completed{% endif %}">
+          {{ topic.name }}
+        </div>
+        {% if topic.description %}
+        <div class="text-xs text-muted" style="margin-top:2px;">{{ topic.description }}</div>
+        {% endif %}
+      </div>
+      <span class="topic-priority priority-{{ topic.priority }}">{{ topic.get_priority_display }}</span>
+      <span class="badge
+        {% if topic.status == 'completed' %}badge-success
+        {% elif topic.status == 'in_progress' %}badge-info
+        {% elif topic.status == 'revision' %}badge-warning
+        {% else %}badge-muted{% endif %}">
+        {{ topic.get_status_display }}
+      </span>
+      <span class="text-xs text-muted">{{ topic.estimated_hours }}h</span>
+
+      <a href="{% url 'topic_notes' topic.pk %}" class="btn btn-ghost btn-sm" style="color:var(--accent-blue);">
+        📝 Notes
+      </a>
+
+      <form method="post" action="{% url 'topic_delete' topic.pk %}" style="display:inline;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost btn-icon"
+          onclick="return confirm('Delete this topic?')"
+          style="color:var(--danger);">🗑</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:40px;">
+    <div class="empty-state-icon">📝</div>
+    <h3>No topics yet</h3>
+    <p>Break this subject into topics to track your progress</p>
+    <button data-modal="addTopicModal" class="btn btn-primary">+ Add First Topic</button>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Add Topic Modal -->
+<!-- Add Topic Modal -->
+<div class="modal-overlay" id="addTopicModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📝 Add Topic</div>
+      <button class="modal-close" data-modal-close="addTopicModal">✕</button>
+    </div>
+    <form method="post" action="{% url 'topic_create' subject.pk %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Topic Name *</label>
+        {{ topic_form.name }}
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          {{ topic_form.priority }}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          {{ topic_form.status }}
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Est. Hours</label>
+          {{ topic_form.estimated_hours }}
+        </div>
+        <div class="form-group" style="display:flex;align-items:flex-end;">
+          <button type="submit" class="btn btn-primary w-full">Add Topic</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

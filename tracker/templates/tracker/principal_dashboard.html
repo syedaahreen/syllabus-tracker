@@ -1,0 +1,267 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Principal Dashboard — Syllabus Tracker{% endblock %}
+{% block page_title %}Principal Dashboard{% endblock %}
+{% block page_subtitle %}Manage feedback, complaints and monitor your institution{% endblock %}
+
+{% block content %}
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card" style="--accent-color:#f4c141;">
+    <div class="stat-icon" style="background:rgba(244,193,65,0.12);">📋</div>
+    <div>
+      <div class="stat-value">{{ total }}</div>
+      <div class="stat-label">Total Feedback</div>
+    </div>
+  </div>
+  <div class="stat-card" style="--accent-color:#ef4444;">
+    <div class="stat-icon" style="background:rgba(239,68,68,0.12);">⏳</div>
+    <div>
+      <div class="stat-value">{{ pending }}</div>
+      <div class="stat-label">Pending</div>
+    </div>
+  </div>
+  <div class="stat-card" style="--accent-color:#22c55e;">
+    <div class="stat-icon" style="background:rgba(34,197,94,0.12);">✅</div>
+    <div>
+      <div class="stat-value">{{ resolved }}</div>
+      <div class="stat-label">Resolved</div>
+    </div>
+  </div>
+  <div class="stat-card" style="--accent-color:#ef4444;">
+    <div class="stat-icon" style="background:rgba(239,68,68,0.12);">🔴</div>
+    <div>
+      <div class="stat-value">{{ urgent }}</div>
+      <div class="stat-label">Urgent</div>
+    </div>
+  </div>
+</div>
+
+<!-- Search & Filter -->
+<div class="card" style="margin-bottom:24px;">
+  <form method="GET" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;">
+    <div style="flex:2;min-width:180px;">
+      <label class="form-label">Search</label>
+      <input type="text" name="search" class="form-input" placeholder="Search by title..." value="{{ search }}">
+    </div>
+    <div style="flex:1;min-width:130px;">
+      <label class="form-label">Status</label>
+      <select name="status" class="form-input">
+        <option value="">All Status</option>
+        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+        <option value="reviewed" {% if status_filter == 'reviewed' %}selected{% endif %}>Reviewed</option>
+        <option value="resolved" {% if status_filter == 'resolved' %}selected{% endif %}>Resolved</option>
+      </select>
+    </div>
+    <div style="flex:1;min-width:130px;">
+      <label class="form-label">Category</label>
+      <select name="category" class="form-input">
+        <option value="">All Categories</option>
+        <option value="complaint" {% if category_filter == 'complaint' %}selected{% endif %}>Complaint</option>
+        <option value="suggestion" {% if category_filter == 'suggestion' %}selected{% endif %}>Suggestion</option>
+        <option value="appreciation" {% if category_filter == 'appreciation' %}selected{% endif %}>Appreciation</option>
+        <option value="other" {% if category_filter == 'other' %}selected{% endif %}>Other</option>
+      </select>
+    </div>
+    <div style="flex:1;min-width:130px;">
+      <label class="form-label">Priority</label>
+      <select name="priority" class="form-input">
+        <option value="">All Priorities</option>
+        <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>Low</option>
+        <option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>Medium</option>
+        <option value="urgent" {% if priority_filter == 'urgent' %}selected{% endif %}>Urgent</option>
+      </select>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{% url 'principal_dashboard' %}" class="btn btn-ghost">Clear</a>
+    </div>
+  </form>
+</div>
+
+<div class="grid-2">
+
+  <!-- Feedback List -->
+  <div style="grid-column:1/-1;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📋 All Feedback</div>
+        <span class="badge badge-muted">{{ feedbacks.count }}</span>
+      </div>
+
+      {% if feedbacks %}
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        {% for fb in feedbacks %}
+        <div style="
+          padding:16px;
+          background:var(--bg-elevated);
+          border:1px solid var(--border);
+          border-left:4px solid
+            {% if fb.priority == 'urgent' %}#ef4444
+            {% elif fb.priority == 'medium' %}#f4c141
+            {% else %}#22c55e{% endif %};
+          border-radius:var(--radius);">
+
+          <div style="display:flex;align-items:start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div style="flex:1;">
+
+              <!-- Title & badges -->
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <span style="font-size:0.9rem;font-weight:700;color:var(--text-primary);">{{ fb.title }}</span>
+                <span class="badge
+                  {% if fb.status == 'resolved' %}badge-success
+                  {% elif fb.status == 'reviewed' %}badge-info
+                  {% else %}badge-warning{% endif %}">
+                  {{ fb.get_status_display }}
+                </span>
+                <span class="badge badge-muted">{{ fb.get_category_display }}</span>
+                <span class="badge
+                  {% if fb.priority == 'urgent' %}badge-danger
+                  {% elif fb.priority == 'medium' %}badge-warning
+                  {% else %}badge-success{% endif %}">
+                  {{ fb.get_priority_display }}
+                </span>
+              </div>
+
+              <!-- Submitted by -->
+              <div class="text-xs text-muted" style="margin-bottom:8px;">
+                {% if fb.is_anonymous %}
+                  👤 Anonymous &nbsp;·&nbsp;
+                {% else %}
+                  👤 {{ fb.student.get_full_name|default:fb.student.username }}
+                  ({{ fb.student.profile.get_role_display|default:fb.student.profile.role }})
+                  &nbsp;·&nbsp;
+                {% endif %}
+                📅 {{ fb.created_at|date:"M d, Y • h:i A" }}
+              </div>
+
+              <!-- Content -->
+              <div style="font-size:0.875rem;color:var(--text-secondary);line-height:1.6;margin-bottom:10px;">
+                {{ fb.content }}
+              </div>
+
+              <!-- Existing response -->
+              {% if fb.response %}
+              <div style="
+                padding:10px;
+                background:rgba(99,102,241,0.08);
+                border-radius:8px;
+                font-size:0.825rem;
+                color:var(--text-secondary);
+                margin-bottom:10px;">
+                <strong style="color:#6366f1;">Your Response:</strong><br>
+                {{ fb.response }}
+              </div>
+              {% endif %}
+
+              <!-- Respond form -->
+              <form method="POST" action="{% url 'feedback_respond' fb.pk %}" style="display:flex;flex-direction:column;gap:8px;">
+                {% csrf_token %}
+                <textarea name="response" class="form-input" rows="2"
+                  placeholder="Write a response..."
+                  style="font-size:0.825rem;">{{ fb.response }}</textarea>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <select name="status" class="form-input" style="width:auto;font-size:0.825rem;">
+                    <option value="reviewed" {% if fb.status == 'reviewed' %}selected{% endif %}>Reviewed</option>
+                    <option value="resolved" {% if fb.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                    <option value="pending" {% if fb.status == 'pending' %}selected{% endif %}>Pending</option>
+                  </select>
+                  <button type="submit" class="btn btn-primary btn-sm">Save Response</button>
+                </div>
+              </form>
+
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% else %}
+      <div class="empty-state" style="padding:40px;">
+        <div class="empty-state-icon">📋</div>
+        <h3>No feedback found</h3>
+        <p>No feedback matches your current filters</p>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+
+</div>
+
+<!-- Users Section -->
+<div class="grid-2" style="margin-top:24px;">
+
+  <!-- Students -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">🎓 Students</div>
+      <span class="badge badge-muted">{{ students.count }}</span>
+    </div>
+    {% if students %}
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for student in students %}
+      <div style="
+        display:flex;align-items:center;gap:12px;
+        padding:10px 12px;
+        background:var(--bg-elevated);
+        border:1px solid var(--border);
+        border-radius:var(--radius);">
+        <div class="avatar" style="background:{{ student.profile.avatar_color|default:'#6366f1' }};">
+          {{ student.profile.get_initials }}
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:0.875rem;font-weight:600;color:var(--text-primary);">
+            {{ student.get_full_name|default:student.username }}
+          </div>
+          <div class="text-xs text-muted">{{ student.profile.course|default:'No course' }}</div>
+        </div>
+        <span class="role-badge role-student">Student</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:20px;">
+      <p>No students yet</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Teachers -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">👩‍🏫 Teachers</div>
+      <span class="badge badge-muted">{{ teachers.count }}</span>
+    </div>
+    {% if teachers %}
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for teacher in teachers %}
+      <div style="
+        display:flex;align-items:center;gap:12px;
+        padding:10px 12px;
+        background:var(--bg-elevated);
+        border:1px solid var(--border);
+        border-radius:var(--radius);">
+        <div class="avatar" style="background:{{ teacher.profile.avatar_color|default:'#f4c141' }};">
+          {{ teacher.profile.get_initials }}
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:0.875rem;font-weight:600;color:var(--text-primary);">
+            {{ teacher.get_full_name|default:teacher.username }}
+          </div>
+          <div class="text-xs text-muted">{{ teacher.profile.institution|default:'No institution' }}</div>
+        </div>
+        <span class="role-badge role-teacher">Teacher</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:20px;">
+      <p>No teachers yet</p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+{% endblock %}

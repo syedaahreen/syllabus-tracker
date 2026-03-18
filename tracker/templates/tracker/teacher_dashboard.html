@@ -1,0 +1,162 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Teacher Dashboard — Syllabus Tracker{% endblock %}
+{% block page_title %}Teacher Dashboard{% endblock %}
+{% block page_subtitle %}Manage your class and track student progress{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'subjects_list' %}" class="btn btn-primary">+ New Subject</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card" style="--accent-color:#f4c141;">
+    <div class="stat-icon" style="background:rgba(244,193,65,0.12);">👩‍🏫</div>
+    <div>
+      <div class="stat-value">{{ total_students }}</div>
+      <div class="stat-label">Total Students</div>
+      <div class="stat-change neutral">registered on platform</div>
+    </div>
+  </div>
+  <div class="stat-card" style="--accent-color:#4f8ef7;">
+    <div class="stat-icon" style="background:rgba(79,142,247,0.12);">📖</div>
+    <div>
+      <div class="stat-value">{{ total_subjects }}</div>
+      <div class="stat-label">Your Subjects</div>
+      <div class="stat-change neutral">{{ total_topics }} total topics</div>
+    </div>
+  </div>
+  <div class="stat-card" style="--accent-color:#22c55e;">
+    <div class="stat-icon" style="background:rgba(34,197,94,0.12);">✅</div>
+    <div>
+      <div class="stat-value">{{ completed_topics }}</div>
+      <div class="stat-label">Topics Completed</div>
+      <div class="stat-change positive">across all subjects</div>
+    </div>
+  </div>
+  <div class="stat-card" style="--accent-color:#8b5cf6;">
+    <div class="stat-icon" style="background:rgba(139,92,246,0.12);">📊</div>
+    <div>
+      <div class="stat-value">{% if total_topics %}{{ completed_topics|floatformat:0 }}%{% else %}0%{% endif %}</div>
+      <div class="stat-label">Completion Rate</div>
+      <div class="stat-change neutral">overall progress</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+
+  <!-- Your Subjects -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📖 Your Subjects</div>
+        <a href="{% url 'subjects_list' %}" class="btn btn-ghost btn-sm">Manage →</a>
+      </div>
+
+      {% if subjects %}
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        {% for subject in subjects %}
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:10px;height:10px;border-radius:50%;background:{{ subject.color }};flex-shrink:0;"></div>
+              <a href="{% url 'subject_detail' subject.pk %}" style="font-size:0.9rem;font-weight:600;color:var(--text-primary);">
+                {{ subject.name }}
+              </a>
+              {% if subject.code %}
+              <span class="text-xs text-muted">({{ subject.code }})</span>
+              {% endif %}
+            </div>
+            <span style="font-family:'Fraunces',serif;font-weight:700;color:{{ subject.color }};">
+              {{ subject.progress_percentage }}%
+            </span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill"
+              style="width:{{ subject.progress_percentage }}%;--fill-color:{{ subject.color }};--fill-color-light:{{ subject.color }};">
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:4px;">
+            <span class="text-xs text-muted">{{ subject.completed_topics }}/{{ subject.total_topics_count }} topics</span>
+            <span class="badge
+              {% if subject.progress_percentage == 100 %}badge-success
+              {% elif subject.progress_percentage >= 50 %}badge-info
+              {% else %}badge-warning{% endif %}">
+              {{ subject.status_label }}
+            </span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:30px;">
+        <div class="empty-state-icon">📖</div>
+        <h3>No subjects yet</h3>
+        <p>Create your first subject for students</p>
+        <a href="{% url 'subjects_list' %}" class="btn btn-primary">+ Add Subject</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Students List -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🎓 Students</div>
+        <span class="badge badge-muted">{{ total_students }}</span>
+      </div>
+
+      {% if student_profiles %}
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        {% for sp in student_profiles %}
+        <div style="
+          display:flex;align-items:center;gap:12px;
+          padding:12px 14px;
+          background:var(--bg-elevated);
+          border:1px solid var(--border);
+          border-radius:var(--radius);
+          transition:var(--transition);">
+
+          <div class="avatar" style="background:{{ sp.avatar_color }};">
+            {{ sp.get_initials }}
+          </div>
+
+          <div style="flex:1;">
+            <a href="{% url 'student_progress' sp.user.pk %}" style="font-size:0.875rem;font-weight:600;color:var(--text-primary);text-decoration:none;">
+                {{ sp.user.get_full_name|default:sp.user.username }}
+            </a>
+            <div class="text-xs text-muted">
+              {{ sp.course|default:'No course set' }}
+              {% if sp.institution %} · {{ sp.institution }}{% endif %}
+            </div>
+          </div>
+
+          <div style="text-align:right;">
+            <div style="font-size:0.78rem;color:var(--text-muted);">
+              {{ sp.user.subjects.count }} subjects
+            </div>
+            <div class="text-xs text-muted">
+              Joined {{ sp.user.date_joined|date:"M Y" }}
+            </div>
+          </div>
+
+          <span class="role-badge role-student">Student</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:30px;">
+        <div class="empty-state-icon">🎓</div>
+        <h3>No students yet</h3>
+        <p>Students will appear here when they sign up</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

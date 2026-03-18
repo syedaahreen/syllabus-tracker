@@ -1,0 +1,67 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Edit {{ subject.name }} — Syllabus Tracker{% endblock %}
+{% block page_title %}Edit Subject{% endblock %}
+{% block page_subtitle %}Update details for {{ subject.name }}{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'subject_detail' subject.pk %}" class="btn btn-secondary">← Back</a>
+{% endblock %}
+
+{% block content %}
+
+<div style="max-width:600px;">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">✏️ Edit Subject</div>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label class="form-label">Subject Name *</label>
+        {{ form.name }}
+        {% if form.name.errors %}
+        <div class="form-error">{{ form.name.errors.0 }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Subject Code</label>
+          {{ form.code }}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target Date</label>
+          {{ form.target_date }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        {{ form.description }}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Color</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+          {% for value, label in form.color.field.choices %}
+          <div onclick="document.getElementById('id_color').value='{{ value }}';document.querySelectorAll('.color-dot').forEach(d=>d.style.outline='none');this.querySelector('.color-dot').style.outline='3px solid white';"
+               style="cursor:pointer;">
+            <div class="color-dot" style="width:28px;height:28px;border-radius:50%;background:{{ value }};{% if form.color.value == value %}outline:3px solid white;{% endif %}"></div>
+          </div>
+          {% endfor %}
+        </div>
+        <div style="display:none;">{{ form.color }}</div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:8px;">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <a href="{% url 'subject_detail' subject.pk %}" class="btn btn-secondary">Cancel</a>
+        <a href="{% url 'subject_delete' subject.pk %}" class="btn btn-danger" style="margin-left:auto;">🗑 Delete Subject</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

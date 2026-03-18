@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Syllabus Tracker — Master Your Learning</title>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'tracker/style.css' %}">
+</head>
+<body>
+
+<div class="landing-page">
+
+  <nav class="landing-nav">
+    <div class="brand-logo">
+      <div class="brand-icon">📚</div>
+      <div>
+        <div class="brand-name">Syllabus Tracker</div>
+        <div class="brand-tagline">Master your learning</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;">
+      <a href="{% url 'login' %}" class="btn btn-ghost">Sign In</a>
+      <a href="{% url 'signup' %}" class="btn btn-primary">Get Started Free</a>
+    </div>
+  </nav>
+
+  <section class="landing-hero">
+    <div class="hero-eyebrow">✦ Academic Excellence Starts Here</div>
+    <h1 class="hero-title">
+      Track Every Topic,<br>
+      Master <em>Every Subject</em>
+    </h1>
+    <p class="hero-desc">
+      A professional syllabus tracker that keeps your study progress organized,
+      your goals on track, and your academic success inevitable.
+    </p>
+    <div class="hero-actions">
+      <a href="{% url 'signup' %}" class="btn btn-primary btn-lg">🚀 Start Tracking Free</a>
+      <a href="{% url 'login' %}" class="btn btn-secondary btn-lg">Sign In</a>
+    </div>
+  </section>
+
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h3 class="feature-title">Visual Progress Bars</h3>
+      <p class="feature-desc">See exactly how far you've come in each subject with dynamic, color-coded progress indicators.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⏱️</div>
+      <h3 class="feature-title">Study Session Logging</h3>
+      <p class="feature-desc">Log every study session and track cumulative hours per subject over days, weeks, and months.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎯</div>
+      <h3 class="feature-title">Goal Management</h3>
+      <p class="feature-desc">Set academic goals with deadlines and monitor your progress toward achieving them.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📈</div>
+      <h3 class="feature-title">Analytics Dashboard</h3>
+      <p class="feature-desc">Deep insights into your study patterns, strengths, and areas that need more attention.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔥</div>
+      <h3 class="feature-title">Study Streaks</h3>
+      <p class="feature-desc">Stay motivated by maintaining your daily study streak and building consistent habits.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📝</div>
+      <h3 class="feature-title">Topic Management</h3>
+      <p class="feature-desc">Break subjects into individual topics, set priorities, and track completion with one click.</p>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

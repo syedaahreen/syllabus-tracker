@@ -1,0 +1,122 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Feedback — Syllabus Tracker{% endblock %}
+{% block page_title %}Submit Feedback{% endblock %}
+{% block page_subtitle %}Your feedback is private and only visible to the principal{% endblock %}
+
+{% block content %}
+
+<div class="grid-2">
+
+  <!-- Submit Form -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">📝 New Feedback</div>
+    </div>
+    <form method="POST">
+      {% csrf_token %}
+      <div style="display:flex;flex-direction:column;gap:14px;">
+
+        <div>
+          <label class="form-label">Category</label>
+          <select name="category" class="form-input">
+            <option value="complaint">🚨 Complaint</option>
+            <option value="suggestion">💡 Suggestion</option>
+            <option value="appreciation">👏 Appreciation</option>
+            <option value="other">📌 Other</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="form-label">Priority</label>
+          <select name="priority" class="form-input">
+            <option value="low">🟢 Low</option>
+            <option value="medium" selected>🟡 Medium</option>
+            <option value="urgent">🔴 Urgent</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="form-label">Title</label>
+          <input type="text" name="title" class="form-input" placeholder="Brief title of your feedback" required>
+        </div>
+
+        <div>
+          <label class="form-label">Details</label>
+          <textarea name="content" class="form-input" rows="4" placeholder="Describe your feedback in detail..." required></textarea>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;">
+          <input type="checkbox" name="is_anonymous" id="is_anonymous" style="width:16px;height:16px;">
+          <label for="is_anonymous" style="font-size:0.875rem;color:var(--text-secondary);cursor:pointer;">
+            Submit anonymously — your name will be hidden from the principal
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Submit Feedback</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- My Submissions -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">📋 My Submissions</div>
+      <span class="badge badge-muted">{{ my_feedbacks.count }}</span>
+    </div>
+
+    {% if my_feedbacks %}
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      {% for fb in my_feedbacks %}
+      <div style="
+        padding:14px;
+        background:var(--bg-elevated);
+        border:1px solid var(--border);
+        border-left:3px solid
+          {% if fb.priority == 'urgent' %}#ef4444
+          {% elif fb.priority == 'medium' %}#f4c141
+          {% else %}#22c55e{% endif %};
+        border-radius:var(--radius);">
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-size:0.875rem;font-weight:600;color:var(--text-primary);">{{ fb.title }}</span>
+          <span class="badge
+            {% if fb.status == 'resolved' %}badge-success
+            {% elif fb.status == 'reviewed' %}badge-info
+            {% else %}badge-warning{% endif %}">
+            {{ fb.get_status_display }}
+          </span>
+        </div>
+
+        <div class="text-xs text-muted" style="margin-bottom:6px;">
+          {{ fb.get_category_display }} · {{ fb.get_priority_display }} priority · {{ fb.created_at|date:"M d, Y" }}
+          {% if fb.is_anonymous %} · 🔒 Anonymous{% endif %}
+        </div>
+
+        {% if fb.response %}
+        <div style="
+          margin-top:8px;
+          padding:10px;
+          background:rgba(99,102,241,0.08);
+          border-radius:8px;
+          font-size:0.825rem;
+          color:var(--text-secondary);">
+          <strong style="color:#6366f1;">Principal's Response:</strong><br>
+          {{ fb.response }}
+        </div>
+        {% endif %}
+
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:30px;">
+      <div class="empty-state-icon">📝</div>
+      <h3>No submissions yet</h3>
+      <p>Submit your first feedback using the form</p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Study Log — Syllabus Tracker{% endblock %}
+{% block page_title %}Study Log{% endblock %}
+{% block page_subtitle %}Track your study sessions{% endblock %}
+
+{% block top_actions %}
+<button data-modal="addSessionModal" class="btn btn-primary">+ Log Session</button>
+{% endblock %}
+
+{% block content %}
+
+<!-- Stats -->
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:24px;">
+  <div class="stat-card" style="--accent-color:#4f8ef7;">
+    <div class="stat-icon" style="background:rgba(79,142,247,0.12);">⏱</div>
+    <div>
+      <div class="stat-value">{{ total_hours }}h</div>
+      <div class="stat-label">Total Hours</div>
+    </div>
+  </div>
+  <div class="stat-card" style="--accent-color:#22c55e;">
+    <div class="stat-icon" style="background:rgba(34,197,94,0.12);">📋</div>
+    <div>
+      <div class="stat-value">{{ total_sessions }}</div>
+      <div class="stat-label">Total Sessions</div>
+    </div>
+  </div>
+</div>
+
+<!-- Sessions Table -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Recent Sessions</div>
+    <button data-modal="addSessionModal" class="btn btn-primary btn-sm">+ Log Session</button>
+  </div>
+
+  {% if sessions %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Subject</th>
+        <th>Topic</th>
+        <th>Duration</th>
+        <th>Date</th>
+        <th>Notes</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for session in sessions %}
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="width:8px;height:8px;border-radius:50%;background:{{ session.subject.color|default:'#4f8ef7' }};flex-shrink:0;"></div>
+            <span style="font-weight:500;color:var(--text-primary);">{{ session.subject.name }}</span>
+          </div>
+        </td>
+        <td>{{ session.topic.name|default:"—" }}</td>
+        <td>
+          <span class="badge badge-info">{{ session.duration_hours }}h</span>
+        </td>
+        <td>{{ session.date|date:"M d, Y" }}</td>
+        <td style="max-width:200px;">
+          <span style="font-size:0.8rem;color:var(--text-muted);">{{ session.notes|truncatechars:40|default:"—" }}</span>
+        </td>
+        <td>
+          <form method="post" action="{% url 'session_delete' session.pk %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-icon"
+              onclick="return confirm('Delete this session?')"
+              style="color:var(--danger);">🗑</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state-icon">⏱️</div>
+    <h3>No sessions logged yet</h3>
+    <p>Start logging your study sessions to track your time</p>
+    <button data-modal="addSessionModal" class="btn btn-primary">+ Log First Session</button>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Add Session Modal -->
+<div class="modal-overlay" id="addSessionModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">⏱ Log Study Session</div>
+      <button class="modal-close" data-modal-close="addSessionModal">✕</button>
+    </div>
+    <form method="post" action="{% url 'session_create' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Subject *</label>
+        {{ form.subject }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Topic (optional)</label>
+        {{ form.topic }}
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Duration (minutes) *</label>
+          {{ form.duration_minutes }}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date *</label>
+          {{ form.date }}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        {{ form.notes }}
+      </div>
+      <button type="submit" class="btn btn-primary w-full">Save Session</button>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Notes — {{ topic.name }}{% endblock %}
+{% block page_title %}📝 Notes{% endblock %}
+{% block page_subtitle %}{{ topic.name }} · {{ topic.subject.name }}{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'subject_detail' topic.subject.pk %}" class="btn btn-secondary">← Back to Subject</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="grid-2">
+
+  <!-- Notes List -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">All Notes</div>
+        <span class="badge badge-muted">{{ notes.count }}</span>
+      </div>
+
+      {% if notes %}
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        {% for note in notes %}
+        <div style="
+          background:var(--bg-elevated);
+          border:1px solid var(--border);
+          border-radius:var(--radius);
+          padding:16px 18px;
+          position:relative;
+          transition:var(--transition);">
+
+          {% if note.title %}
+          <div style="font-family:'Fraunces',serif;font-size:1rem;font-weight:600;color:var(--text-primary);margin-bottom:8px;">
+            {{ note.title }}
+          </div>
+          {% endif %}
+
+          <div style="font-size:0.875rem;color:var(--text-secondary);line-height:1.7;white-space:pre-wrap;">{{ note.content }}</div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;">
+            <span class="text-xs text-muted">{{ note.created_at|date:"M d, Y · H:i" }}</span>
+            <form method="post" action="{% url 'topic_note_delete' note.pk %}">
+              {% csrf_token %}
+              <button type="submit"
+                onclick="return confirm('Delete this note?')"
+                class="btn btn-ghost btn-sm"
+                style="color:var(--danger);">🗑 Delete</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% else %}
+      <div class="empty-state" style="padding:40px;">
+        <div class="empty-state-icon">📝</div>
+        <h3>No notes yet</h3>
+        <p>Add your first note for this topic</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Add Note Form -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">✍️ Add Note</div>
+      </div>
+
+      <form method="post" action="{% url 'topic_note_create' topic.pk %}">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">Title (optional)</label>
+          {{ form.title }}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Content *</label>
+          {{ form.content }}
+        </div>
+        <button type="submit" class="btn btn-primary w-full">💾 Save Note</button>
+      </form>
+    </div>
+
+    <!-- Topic Info -->
+    <div class="card" style="margin-top:20px;">
+      <div class="card-title" style="margin-bottom:16px;">Topic Info</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;justify-content:space-between;padding:10px 12px;background:var(--bg-elevated);border-radius:var(--radius-sm);">
+          <span class="text-sm text-muted">Status</span>
+          <span class="badge
+            {% if topic.status == 'completed' %}badge-success
+            {% elif topic.status == 'in_progress' %}badge-info
+            {% elif topic.status == 'revision' %}badge-warning
+            {% else %}badge-muted{% endif %}">
+            {{ topic.get_status_display }}
+          </span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:10px 12px;background:var(--bg-elevated);border-radius:var(--radius-sm);">
+          <span class="text-sm text-muted">Priority</span>
+          <span class="topic-priority priority-{{ topic.priority }}">{{ topic.get_priority_display }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:10px 12px;background:var(--bg-elevated);border-radius:var(--radius-sm);">
+          <span class="text-sm text-muted">Estimated Hours</span>
+          <span class="text-sm font-bold">{{ topic.estimated_hours }}h</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:10px 12px;background:var(--bg-elevated);border-radius:var(--radius-sm);">
+          <span class="text-sm text-muted">Notes Count</span>
+          <span class="text-sm font-bold">{{ notes.count }}</span>
+        </div>
+      </div>
+      <div style="margin-top:16px;">
+        <a href="{% url 'subject_detail' topic.subject.pk %}" class="btn btn-secondary w-full">← Back to {{ topic.subject.name }}</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

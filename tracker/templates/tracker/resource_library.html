@@ -1,0 +1,182 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Resource Library — Syllabus Tracker{% endblock %}
+{% block page_title %}Resource Library{% endblock %}
+{% block page_subtitle %}{% if profile.role == 'teacher' %}Upload and manage study materials{% else %}Browse study materials from your teachers{% endif %}{% endblock %}
+
+{% block content %}
+
+{% if profile.role == 'teacher' %}
+<!-- Upload Form -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-header">
+    <div class="card-title">📤 Upload Resource</div>
+  </div>
+  <form method="POST" action="{% url 'resource_create' %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div style="display:flex;flex-direction:column;gap:14px;">
+
+      <div class="grid-2">
+        <div>
+          <label class="form-label">Title</label>
+          <input type="text" name="title" class="form-input" placeholder="Resource title" required>
+        </div>
+        <div>
+          <label class="form-label">Type</label>
+          <select name="resource_type" class="form-input" id="resourceType" onchange="toggleFields()">
+            <option value="note">📝 Note</option>
+            <option value="pdf">📄 PDF File</option>
+            <option value="link">🔗 Link</option>
+            <option value="video">🎥 Video Link</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="form-label">Subject (optional)</label>
+        <select name="subject" class="form-input">
+          <option value="">— No specific subject —</option>
+          {% for subject in subjects %}
+          <option value="{{ subject.pk }}">{{ subject.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="form-label">Description</label>
+        <input type="text" name="description" class="form-input" placeholder="Brief description">
+      </div>
+
+      <!-- PDF upload -->
+      <div id="fileField">
+        <label class="form-label">Upload File</label>
+        <input type="file" name="file" class="form-input" accept=".pdf,.doc,.docx,.ppt,.pptx">
+      </div>
+
+      <!-- Link field -->
+      <div id="linkField" style="display:none;">
+        <label class="form-label">URL / Link</label>
+        <input type="url" name="link" class="form-input" placeholder="https://...">
+      </div>
+
+      <!-- Note content -->
+      <div id="contentField" style="display:none;">
+        <label class="form-label">Note Content</label>
+        <textarea name="content" class="form-input" rows="4" placeholder="Write your note here..."></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Upload Resource</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<!-- Resources List -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">📚 All Resources</div>
+    <span class="badge badge-muted">{{ resources.count }}</span>
+  </div>
+
+  {% if resources %}
+  <div style="display:flex;flex-direction:column;gap:12px;">
+    {% for res in resources %}
+    <div style="
+      display:flex;align-items:start;gap:14px;
+      padding:16px;
+      background:var(--bg-elevated);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      transition:var(--transition);">
+
+      <!-- Icon -->
+      <div style="
+        width:42px;height:42px;
+        border-radius:10px;
+        display:flex;align-items:center;justify-content:center;
+        font-size:1.3rem;flex-shrink:0;
+        background:{% if res.resource_type == 'pdf' %}rgba(239,68,68,0.12)
+        {% elif res.resource_type == 'link' %}rgba(99,102,241,0.12)
+        {% elif res.resource_type == 'video' %}rgba(236,72,153,0.12)
+        {% else %}rgba(244,193,65,0.12){% endif %};">
+        {% if res.resource_type == 'pdf' %}📄
+        {% elif res.resource_type == 'link' %}🔗
+        {% elif res.resource_type == 'video' %}🎥
+        {% else %}📝{% endif %}
+      </div>
+
+      <!-- Info -->
+      <div style="flex:1;">
+        <div style="font-size:0.9rem;font-weight:700;color:var(--text-primary);margin-bottom:4px;">
+          {{ res.title }}
+        </div>
+        {% if res.description %}
+        <div class="text-xs text-muted" style="margin-bottom:6px;">{{ res.description }}</div>
+        {% endif %}
+        <div class="text-xs text-muted">
+          {% if res.subject %}📖 {{ res.subject.name }} · {% endif %}
+          👩‍🏫 {{ res.teacher.get_full_name|default:res.teacher.username }} ·
+          📅 {{ res.created_at|date:"M d, Y" }}
+        </div>
+        {% if res.content %}
+        <div style="
+          margin-top:8px;
+          padding:10px;
+          background:var(--bg-card);
+          border-radius:8px;
+          font-size:0.825rem;
+          color:var(--text-secondary);
+          line-height:1.6;">
+          {{ res.content }}
+        </div>
+        {% endif %}
+        {% if res.link %}
+        <a href="{{ res.link }}" target="_blank" class="btn btn-ghost btn-sm" style="margin-top:8px;">
+          🔗 Open Link →
+        </a>
+        {% endif %}
+        {% if res.file %}
+        <a href="{{ res.file.url }}" target="_blank" class="btn btn-ghost btn-sm" style="margin-top:8px;">
+          📥 Download →
+        </a>
+        {% endif %}
+      </div>
+
+      <!-- Delete (teacher only) -->
+      {% if profile.role == 'teacher' and res.teacher == request.user %}
+      <form method="POST" action="{% url 'resource_delete' res.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost btn-sm" style="color:#ef4444;">🗑</button>
+      </form>
+      {% endif %}
+
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="empty-state" style="padding:40px;">
+    <div class="empty-state-icon">📚</div>
+    <h3>No resources yet</h3>
+    {% if profile.role == 'teacher' %}
+    <p>Upload your first study material above</p>
+    {% else %}
+    <p>Your teacher hasn't uploaded any materials yet</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function toggleFields() {
+    const type = document.getElementById('resourceType').value;
+    document.getElementById('fileField').style.display = type === 'pdf' ? 'block' : 'none';
+    document.getElementById('linkField').style.display = (type === 'link' || type === 'video') ? 'block' : 'none';
+    document.getElementById('contentField').style.display = type === 'note' ? 'block' : 'none';
+  }
+  toggleFields();
+</script>
+{% endblock %}
