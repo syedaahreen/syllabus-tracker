@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en" id="html-root">
 <head>
@@ -8,7 +9,6 @@
   <link rel="stylesheet" href="{% static 'tracker/style.css' %}?v=14">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
- 
   <!-- Apply saved theme + accent BEFORE render — no flash -->
   <script>
     (function() {
@@ -72,6 +72,11 @@
       display: flex;
     }
   </style>
+  <link rel="manifest" href="{% static 'manifest.json' %}">
+<meta name="theme-color" content="#0F172A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Syllabus Tracker">
 </head>
 <body>
  
@@ -515,5 +520,12 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
  
 {% block extra_js %}{% endblock %}
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js')
+      .then(() => console.log('Service Worker registered'))
+      .catch(err => console.log('SW error:', err));
+  }
+</script>
 </body>
 </html>
