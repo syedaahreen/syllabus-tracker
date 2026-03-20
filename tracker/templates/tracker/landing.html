@@ -1,80 +1,532 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Syllabus Tracker — Master Your Learning</title>
-  {% load static %}
-  <link rel="stylesheet" href="{% static 'tracker/style.css' %}">
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Syllabus Tracker — Master Your Learning</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+ 
+:root{
+  --gold:#f4c141;
+  --gold-lt:#f9d97a;
+  --gold-dk:#c49a1e;
+  --bg:#05070e;
+  --card:#0f1628;
+  --border:rgba(255,255,255,0.06);
+  --border-gold:rgba(244,193,65,0.2);
+  --text:#e8eeff;
+  --text2:#8892a8;
+  --text3:#4a5470;
+}
+ 
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+ 
+#particle-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;}
+ 
+.bg-glow{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0;}
+.bg-glow-1{width:700px;height:700px;background:radial-gradient(circle,rgba(244,193,65,0.07) 0%,transparent 70%);top:-200px;left:-200px;animation:driftA 18s ease-in-out infinite;}
+.bg-glow-2{width:600px;height:600px;background:radial-gradient(circle,rgba(79,100,247,0.06) 0%,transparent 70%);bottom:-100px;right:-100px;animation:driftB 22s ease-in-out infinite;}
+.bg-glow-3{width:400px;height:400px;background:radial-gradient(circle,rgba(139,92,246,0.05) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);animation:driftC 15s ease-in-out infinite;}
+@keyframes driftA{0%,100%{transform:translate(0,0)}50%{transform:translate(60px,40px)}}
+@keyframes driftB{0%,100%{transform:translate(0,0)}50%{transform:translate(-50px,-30px)}}
+@keyframes driftC{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.3)}}
+ 
+.page{position:relative;z-index:1;min-height:100vh;}
+ 
+/* ═══════════════════════════════════════════
+   FIXED FULL-WIDTH TOP NAVBAR
+═══════════════════════════════════════════ */
+nav{
+  position:fixed;
+  top:0;left:0;right:0;
+  z-index:100;
+  height:64px;
+  padding:0 48px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:rgba(5,7,14,0.8);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  opacity:0;
+  animation:fadeIn 0.6s ease 0.1s forwards;
+  transition:background 0.3s ease, border-color 0.3s ease;
+}
+nav.scrolled{
+  background:rgba(5,7,14,0.97);
+  border-bottom-color:rgba(244,193,65,0.15);
+}
+ 
+.nav-brand{
+  display:flex;align-items:center;gap:12px;
+  text-decoration:none;
+}
+.nav-logo{
+  width:36px;height:36px;
+  background:linear-gradient(135deg,var(--gold),var(--gold-dk));
+  border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;
+  box-shadow:0 3px 12px rgba(244,193,65,0.28);
+  flex-shrink:0;
+  transition:transform 0.3s ease;
+}
+.nav-brand:hover .nav-logo{transform:rotate(-6deg) scale(1.07);}
+.nav-name{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.1rem;font-weight:600;
+  color:var(--text);letter-spacing:-0.01em;
+}
+ 
+.nav-actions{display:flex;align-items:center;gap:8px;}
+ 
+.nav-signin{
+  padding:8px 18px;
+  font-size:0.85rem;font-weight:500;
+  color:var(--text2);
+  text-decoration:none;border-radius:8px;
+  border:1px solid transparent;
+  transition:all 0.2s ease;
+}
+.nav-signin:hover{
+  color:var(--text);
+  background:rgba(255,255,255,0.04);
+  border-color:var(--border);
+}
+ 
+.nav-cta{
+  padding:9px 22px;
+  background:linear-gradient(135deg,var(--gold),var(--gold-dk));
+  color:#1a1000;
+  font-size:0.85rem;font-weight:700;
+  border-radius:8px;
+  text-decoration:none;
+  transition:all 0.2s ease;
+  box-shadow:0 2px 12px rgba(244,193,65,0.22);
+  font-family:'DM Sans',sans-serif;
+}
+.nav-cta:hover{transform:translateY(-1px);box-shadow:0 5px 20px rgba(244,193,65,0.38);color:#1a1000;}
+ 
+/* thin gold underline on active scroll */
+nav.scrolled::after{
+  content:'';
+  position:absolute;bottom:0;left:0;right:0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(244,193,65,0.2),transparent);
+}
+ 
+@media(max-width:600px){
+  nav{padding:0 20px;}
+  .nav-signin{display:none;}
+}
+ 
+/* ═══════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════ */
+.hero{
+  min-height:100vh;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;
+  padding:140px 24px 80px;
+  position:relative;
+}
+.hero-line{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(244,193,65,0.15),transparent);}
+.hero-line-top{top:80px}.hero-line-bottom{bottom:0}
+ 
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:'JetBrains Mono',monospace;font-size:0.7rem;
+  letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);
+  margin-bottom:28px;padding:8px 18px;
+  background:rgba(244,193,65,0.06);border:1px solid rgba(244,193,65,0.15);
+  border-radius:100px;
+  opacity:0;animation:fadeUp 0.8s ease 0.4s forwards;
+}
+.hero-eyebrow::before,.hero-eyebrow::after{content:'';width:20px;height:1px;background:var(--gold);opacity:0.5;}
+ 
+.hero-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(3rem,7vw,6.5rem);
+  line-height:1.05;letter-spacing:-0.03em;font-weight:600;
+  max-width:900px;margin-bottom:12px;
+  opacity:0;animation:fadeUp 0.9s ease 0.55s forwards;
+}
+.hero-title .line1{display:block;color:var(--text)}
+.hero-title .line2{
+  display:block;font-style:italic;font-weight:300;
+  background:linear-gradient(135deg,var(--gold) 0%,var(--gold-lt) 40%,#e8b830 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+ 
+.hero-sub{
+  font-size:1.05rem;color:var(--text2);max-width:520px;
+  line-height:1.8;margin-bottom:44px;font-weight:300;
+  opacity:0;animation:fadeUp 0.9s ease 0.7s forwards;
+}
+ 
+.hero-actions{
+  display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center;
+  opacity:0;animation:fadeUp 0.9s ease 0.85s forwards;
+}
+.btn-primary{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:14px 32px;background:linear-gradient(135deg,var(--gold),var(--gold-dk));
+  color:#1a1000;font-weight:700;font-size:0.95rem;border-radius:10px;
+  text-decoration:none;transition:all 0.25s ease;
+  box-shadow:0 4px 20px rgba(244,193,65,0.3);
+  font-family:'DM Sans',sans-serif;
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(244,193,65,0.45);}
+.btn-primary .arrow{display:inline-block;transition:transform 0.2s ease;}
+.btn-primary:hover .arrow{transform:translateX(4px)}
+ 
+.btn-ghost{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:13px 28px;background:transparent;color:var(--text2);
+  font-weight:500;font-size:0.9rem;border-radius:10px;
+  text-decoration:none;transition:all 0.25s ease;
+  border:1px solid var(--border);font-family:'DM Sans',sans-serif;
+}
+.btn-ghost:hover{color:var(--text);border-color:rgba(255,255,255,0.15);background:rgba(255,255,255,0.03);}
+ 
+.hero-stats{
+  display:flex;gap:48px;margin-top:72px;padding-top:48px;
+  border-top:1px solid var(--border);
+  opacity:0;animation:fadeUp 0.9s ease 1.05s forwards;
+}
+.stat-item{text-align:center}
+.stat-num{font-family:'Cormorant Garamond',serif;font-size:2.4rem;font-weight:600;color:var(--gold);line-height:1;letter-spacing:-0.02em;}
+.stat-label{font-size:0.72rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;margin-top:6px;font-weight:500;}
+ 
+.scroll-indicator{
+  position:absolute;bottom:32px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  opacity:0;animation:fadeIn 1s ease 1.5s forwards;
+}
+.scroll-line{width:1px;height:40px;background:linear-gradient(180deg,transparent,var(--gold));animation:scrollPulse 2s ease-in-out infinite;}
+.scroll-text{font-size:0.6rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--text3);font-family:'JetBrains Mono',monospace;}
+@keyframes scrollPulse{0%,100%{opacity:0.3;transform:scaleY(0.8)}50%{opacity:1;transform:scaleY(1)}}
+ 
+/* ═══════════════════════════════════════════
+   SECTIONS
+═══════════════════════════════════════════ */
+section{padding:100px 24px;max-width:1200px;margin:0 auto;position:relative;}
+.section-eyebrow{font-family:'JetBrains Mono',monospace;font-size:0.65rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--gold);text-align:center;margin-bottom:14px;}
+.section-title{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4vw,3.2rem);font-weight:600;text-align:center;letter-spacing:-0.025em;line-height:1.2;margin-bottom:16px;color:var(--text);}
+.section-sub{text-align:center;color:var(--text2);font-size:1rem;max-width:480px;margin:0 auto 64px;line-height:1.75;font-weight:300;}
+ 
+/* ── TICKER ── */
+.ticker-wrap{overflow:hidden;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:14px 0;background:rgba(244,193,65,0.02);white-space:nowrap;}
+.ticker-track{display:inline-block;animation:ticker 30s linear infinite;}
+.ticker-track span{font-family:'JetBrains Mono',monospace;font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);margin:0 32px;}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+ 
+/* ── ROLE CARDS ── */
+.roles-section{padding:100px 24px 120px;}
+.roles-wrapper{max-width:1100px;margin:0 auto;}
+.roles-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}
+.role-card{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:36px 32px 32px;position:relative;overflow:hidden;cursor:pointer;text-decoration:none;display:block;transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1),border-color 0.3s ease,box-shadow 0.3s ease;opacity:0;transform:translateY(40px);}
+.role-card.visible{animation:cardEntrance 0.7s cubic-bezier(0.34,1.2,0.64,1) forwards;}
+.role-card:nth-child(1){animation-delay:0s}.role-card:nth-child(2){animation-delay:0.12s}.role-card:nth-child(3){animation-delay:0.24s}
+@keyframes cardEntrance{from{opacity:0;transform:translateY(40px) scale(0.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.role-card:hover{transform:translateY(-10px) scale(1.015);box-shadow:0 28px 60px rgba(0,0,0,0.5);}
+.role-card.student{--card-color:#f4c141;--card-rgb:244,193,65;}
+.role-card.teacher{--card-color:#4f8ef7;--card-rgb:79,142,247;}
+.role-card.principal{--card-color:#14b8a6;--card-rgb:20,184,166;}
+.role-card:hover{border-color:rgba(var(--card-rgb),0.35);}
+.role-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--card-color),transparent);opacity:0;transition:opacity 0.3s ease;}
+.role-card:hover::before{opacity:1}
+.role-card::after{content:'';position:absolute;top:-60px;right:-60px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(var(--card-rgb),0.1) 0%,transparent 70%);opacity:0;transition:opacity 0.4s ease;}
+.role-card:hover::after{opacity:1}
+.role-badge-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;}
+.role-icon-wrap{width:58px;height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;background:rgba(var(--card-rgb),0.1);border:1px solid rgba(var(--card-rgb),0.15);transition:all 0.3s ease;flex-shrink:0;}
+.role-card:hover .role-icon-wrap{background:rgba(var(--card-rgb),0.18);transform:scale(1.08) rotate(-3deg);box-shadow:0 8px 24px rgba(var(--card-rgb),0.2);}
+.role-tag{font-size:0.62rem;font-family:'JetBrains Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;padding:4px 12px;border-radius:100px;background:rgba(var(--card-rgb),0.08);color:var(--card-color);border:1px solid rgba(var(--card-rgb),0.15);font-weight:500;}
+.role-title{font-family:'Cormorant Garamond',serif;font-size:1.7rem;font-weight:600;color:var(--text);letter-spacing:-0.02em;margin-bottom:10px;line-height:1.2;}
+.role-desc{font-size:0.875rem;color:var(--text2);line-height:1.75;margin-bottom:28px;font-weight:300;}
+.role-features{list-style:none;display:flex;flex-direction:column;gap:8px;margin-bottom:32px;}
+.role-features li{display:flex;align-items:center;gap:10px;font-size:0.825rem;color:var(--text2);}
+.role-features li::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--card-color);flex-shrink:0;opacity:0.7;}
+.role-cta{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(var(--card-rgb),0.07);border:1px solid rgba(var(--card-rgb),0.12);border-radius:12px;font-size:0.85rem;font-weight:600;color:var(--card-color);transition:all 0.25s ease;}
+.role-card:hover .role-cta{background:rgba(var(--card-rgb),0.14);border-color:rgba(var(--card-rgb),0.25);}
+.cta-arrow{font-size:1rem;transition:transform 0.25s ease;}
+.role-card:hover .cta-arrow{transform:translateX(6px)}
+ 
+/* ── FEATURES ── */
+.features-section{padding:80px 24px 100px;background:linear-gradient(180deg,transparent,rgba(244,193,65,0.02),transparent);border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.features-inner{max-width:1100px;margin:0 auto;}
+.features-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+.feat-card{padding:28px 24px;background:var(--card);border:1px solid var(--border);border-radius:20px;transition:all 0.25s ease;opacity:0;transform:translateY(20px);}
+.feat-card.visible{animation:fadeUp 0.6s ease forwards;}
+.feat-card:nth-child(1){animation-delay:0s}.feat-card:nth-child(2){animation-delay:.08s}.feat-card:nth-child(3){animation-delay:.16s}
+.feat-card:nth-child(4){animation-delay:.24s}.feat-card:nth-child(5){animation-delay:.32s}.feat-card:nth-child(6){animation-delay:.40s}
+.feat-card:hover{transform:translateY(-4px);border-color:rgba(244,193,65,0.15);box-shadow:0 12px 40px rgba(0,0,0,0.3);}
+.feat-icon{font-size:1.6rem;margin-bottom:14px;display:block;}
+.feat-title{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:600;color:var(--text);margin-bottom:8px;}
+.feat-desc{font-size:0.825rem;color:var(--text2);line-height:1.7;font-weight:300;}
+ 
+/* ── CTA ── */
+.cta-section{padding:120px 24px;text-align:center;position:relative;overflow:hidden;}
+.cta-section::before{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:600px;height:300px;background:radial-gradient(ellipse,rgba(244,193,65,0.07) 0%,transparent 70%);pointer-events:none;}
+.cta-card{max-width:680px;margin:0 auto;padding:64px 48px;background:var(--card);border:1px solid var(--border-gold);border-radius:28px;position:relative;overflow:hidden;}
+.cta-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+.cta-card::after{content:'';position:absolute;top:-100px;right:-100px;width:300px;height:300px;background:radial-gradient(circle,rgba(244,193,65,0.06) 0%,transparent 70%);pointer-events:none;}
+.cta-title{font-family:'Cormorant Garamond',serif;font-size:clamp(1.8rem,4vw,3rem);font-weight:600;letter-spacing:-0.025em;margin-bottom:16px;color:var(--text);line-height:1.2;}
+.cta-sub{font-size:1rem;color:var(--text2);max-width:420px;margin:0 auto 36px;line-height:1.75;font-weight:300;}
+.cta-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+ 
+/* ── FOOTER ── */
+footer{border-top:1px solid var(--border);padding:40px 52px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;}
+.footer-brand{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:600;color:var(--text);display:flex;align-items:center;gap:10px;text-decoration:none;}
+.footer-copy{font-size:0.78rem;color:var(--text3);}
+.footer-links{display:flex;gap:24px;}
+.footer-link{font-size:0.8rem;color:var(--text3);text-decoration:none;transition:color 0.2s ease;}
+.footer-link:hover{color:var(--gold)}
+ 
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity 0.7s ease,transform 0.7s cubic-bezier(0.4,0,0.2,1);}
+.reveal.visible{opacity:1;transform:translateY(0);}
+ 
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .roles-grid{grid-template-columns:1fr;max-width:480px;margin:0 auto}
+  .features-grid-3{grid-template-columns:1fr 1fr}
+  .hero-stats{gap:32px}
+  footer{padding:28px 24px;flex-direction:column;text-align:center}
+  .footer-links{justify-content:center}
+}
+@media(max-width:600px){
+  .features-grid-3{grid-template-columns:1fr}
+  .hero-stats{flex-direction:column;gap:24px}
+  .cta-card{padding:40px 24px}
+  nav{padding:0 20px}
+  .nav-signin{display:none}
+}
+</style>
 </head>
 <body>
-
-<div class="landing-page">
-
-  <nav class="landing-nav">
-    <div class="brand-logo">
-      <div class="brand-icon">📚</div>
-      <div>
-        <div class="brand-name">Syllabus Tracker</div>
-        <div class="brand-tagline">Master your learning</div>
-      </div>
-    </div>
-    <div style="display:flex;gap:12px;align-items:center;">
-      <a href="{% url 'login' %}" class="btn btn-ghost">Sign In</a>
-      <a href="{% url 'signup' %}" class="btn btn-primary">Get Started Free</a>
+ 
+<canvas id="particle-canvas"></canvas>
+<div class="bg-glow bg-glow-1"></div>
+<div class="bg-glow bg-glow-2"></div>
+<div class="bg-glow bg-glow-3"></div>
+ 
+<div class="page">
+ 
+  <!-- ════ NAVBAR ════ -->
+  <nav id="navbar">
+    <a href="/" class="nav-brand">
+      <div class="nav-logo">📚</div>
+      <span class="nav-name">Syllabus Tracker</span>
+    </a>
+    <div class="nav-actions">
+      <a href="{% url 'login' %}"  class="nav-signin">Sign in</a>
+      <a href="{% url 'signup' %}" class="nav-cta">Get Started</a>
     </div>
   </nav>
-
-  <section class="landing-hero">
-    <div class="hero-eyebrow">✦ Academic Excellence Starts Here</div>
+ 
+  <!-- ════ HERO ════ -->
+  <section class="hero">
+    <div class="hero-line hero-line-top"></div>
+    <div class="hero-eyebrow">✦ Academic Management Platform</div>
     <h1 class="hero-title">
-      Track Every Topic,<br>
-      Master <em>Every Subject</em>
+      <span class="line1">Track Every Lesson.</span>
+      <span class="line2">Master Every Subject.</span>
     </h1>
-    <p class="hero-desc">
-      A professional syllabus tracker that keeps your study progress organized,
-      your goals on track, and your academic success inevitable.
-    </p>
+    <p class="hero-sub">A unified platform for students, teachers, and principals — built to make academic progress visible, measurable, and beautifully organised.</p>
     <div class="hero-actions">
-      <a href="{% url 'signup' %}" class="btn btn-primary btn-lg">🚀 Start Tracking Free</a>
-      <a href="{% url 'login' %}" class="btn btn-secondary btn-lg">Sign In</a>
+      <a href="#roles" class="btn-primary">Choose Your Role <span class="arrow">→</span></a>
+      <a href="{% url 'login' %}" class="btn-ghost">Sign In</a>
     </div>
+    <div class="hero-stats">
+      <div class="stat-item"><div class="stat-num">3</div><div class="stat-label">User Roles</div></div>
+      <div class="stat-item"><div class="stat-num">15+</div><div class="stat-label">Features</div></div>
+      <div class="stat-item"><div class="stat-num">100%</div><div class="stat-label">Progress Visibility</div></div>
+      <div class="stat-item"><div class="stat-num">∞</div><div class="stat-label">Subjects Supported</div></div>
+    </div>
+    <div class="scroll-indicator">
+      <div class="scroll-text">Scroll</div>
+      <div class="scroll-line"></div>
+    </div>
+    <div class="hero-line hero-line-bottom"></div>
   </section>
-
-  <div class="features-grid">
-    <div class="feature-card">
-      <div class="feature-icon">📊</div>
-      <h3 class="feature-title">Visual Progress Bars</h3>
-      <p class="feature-desc">See exactly how far you've come in each subject with dynamic, color-coded progress indicators.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon">⏱️</div>
-      <h3 class="feature-title">Study Session Logging</h3>
-      <p class="feature-desc">Log every study session and track cumulative hours per subject over days, weeks, and months.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon">🎯</div>
-      <h3 class="feature-title">Goal Management</h3>
-      <p class="feature-desc">Set academic goals with deadlines and monitor your progress toward achieving them.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon">📈</div>
-      <h3 class="feature-title">Analytics Dashboard</h3>
-      <p class="feature-desc">Deep insights into your study patterns, strengths, and areas that need more attention.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon">🔥</div>
-      <h3 class="feature-title">Study Streaks</h3>
-      <p class="feature-desc">Stay motivated by maintaining your daily study streak and building consistent habits.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon">📝</div>
-      <h3 class="feature-title">Topic Management</h3>
-      <p class="feature-desc">Break subjects into individual topics, set priorities, and track completion with one click.</p>
+ 
+  <!-- ════ TICKER ════ -->
+  <div class="ticker-wrap">
+    <div class="ticker-track">
+      <span>📖 Subjects & Topics</span><span>⏱ Study Sessions</span><span>🎯 Goal Tracking</span>
+      <span>📊 Analytics</span><span>📅 Timetable</span><span>🏆 Leaderboard</span>
+      <span>📢 Announcements</span><span>✉️ Direct Messaging</span><span>📚 Resource Library</span>
+      <span>🍅 Pomodoro Timer</span><span>📝 Feedback System</span><span>👁 Principal Monitor</span>
+      <span>📖 Subjects & Topics</span><span>⏱ Study Sessions</span><span>🎯 Goal Tracking</span>
+      <span>📊 Analytics</span><span>📅 Timetable</span><span>🏆 Leaderboard</span>
+      <span>📢 Announcements</span><span>✉️ Direct Messaging</span><span>📚 Resource Library</span>
+      <span>🍅 Pomodoro Timer</span><span>📝 Feedback System</span><span>👁 Principal Monitor</span>
     </div>
   </div>
-
+ 
+  <!-- ════ ROLE CARDS ════ -->
+  <div class="roles-section" id="roles">
+    <div class="roles-wrapper">
+      <p class="section-eyebrow reveal">Who are you?</p>
+      <h2 class="section-title reveal">Choose Your Role</h2>
+      <p class="section-sub reveal">Each role has a dedicated dashboard with features built specifically for you.</p>
+      <div class="roles-grid">
+        <a href="{% url 'signup' %}" class="role-card student">
+          <div class="role-badge-row"><div class="role-icon-wrap">🎓</div><span class="role-tag">Student</span></div>
+          <h3 class="role-title">I'm a Student</h3>
+          <p class="role-desc">Track your syllabus, log study sessions, set goals, and watch your progress grow every day.</p>
+          <ul class="role-features">
+            <li>Subject & topic progress tracking</li>
+            <li>Study session logging & analytics</li>
+            <li>Personal goal setting</li>
+            <li>Pomodoro focus timer</li>
+            <li>Weekly timetable management</li>
+            <li>Class leaderboard ranking</li>
+          </ul>
+          <div class="role-cta">Get started as Student <span class="cta-arrow">→</span></div>
+        </a>
+        <a href="{% url 'signup' %}" class="role-card teacher">
+          <div class="role-badge-row"><div class="role-icon-wrap">👩‍🏫</div><span class="role-tag">Teacher</span></div>
+          <h3 class="role-title">I'm a Teacher</h3>
+          <p class="role-desc">Monitor every student's progress, post announcements, upload resources, and stay connected.</p>
+          <ul class="role-features">
+            <li>Student progress monitoring</li>
+            <li>Subject & topic management</li>
+            <li>Post announcements to all</li>
+            <li>Upload study materials & PDFs</li>
+            <li>Direct messaging with students</li>
+            <li>Analytics & completion rates</li>
+          </ul>
+          <div class="role-cta">Get started as Teacher <span class="cta-arrow">→</span></div>
+        </a>
+        <a href="{% url 'signup' %}" class="role-card principal">
+          <div class="role-badge-row"><div class="role-icon-wrap">🏫</div><span class="role-tag">Principal</span></div>
+          <h3 class="role-title">I'm a Principal</h3>
+          <p class="role-desc">Oversee your entire institution — monitor staff, students, feedback, and complaints in one place.</p>
+          <ul class="role-features">
+            <li>Institution-wide overview</li>
+            <li>Feedback & complaint management</li>
+            <li>Teacher & student monitor</li>
+            <li>Respond to submissions privately</li>
+            <li>Priority & urgency filtering</li>
+            <li>Full institutional statistics</li>
+          </ul>
+          <div class="role-cta">Get started as Principal <span class="cta-arrow">→</span></div>
+        </a>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ════ FEATURES ════ -->
+  <div class="features-section" id="features">
+    <div class="features-inner">
+      <p class="section-eyebrow reveal">What's inside</p>
+      <h2 class="section-title reveal">Everything you need</h2>
+      <p class="section-sub reveal">Twelve powerful modules working together under one roof.</p>
+      <div class="features-grid-3">
+        <div class="feat-card"><span class="feat-icon">📊</span><div class="feat-title">Analytics Dashboard</div><div class="feat-desc">Weekly bar charts, monthly trends, and topic status doughnuts. See exactly where your time goes.</div></div>
+        <div class="feat-card"><span class="feat-icon">🍅</span><div class="feat-title">Pomodoro Timer</div><div class="feat-desc">Built-in focus timer with fullscreen mode. Work in intervals, rest smart, study deeper.</div></div>
+        <div class="feat-card"><span class="feat-icon">🏆</span><div class="feat-title">Leaderboard</div><div class="feat-desc">Gold, silver, and bronze medals for the top three. Healthy competition drives real progress.</div></div>
+        <div class="feat-card"><span class="feat-icon">✉️</span><div class="feat-title">Direct Messaging</div><div class="feat-desc">Private inbox between students and teachers. Clean chat interface with timestamps.</div></div>
+        <div class="feat-card"><span class="feat-icon">📝</span><div class="feat-title">Feedback System</div><div class="feat-desc">Submit complaints or suggestions to the principal — anonymously if needed.</div></div>
+        <div class="feat-card"><span class="feat-icon">📅</span><div class="feat-title">Weekly Timetable</div><div class="feat-desc">Manage your full class schedule by day, time, and room. Always know what's next.</div></div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ════ CTA ════ -->
+  <section class="cta-section">
+    <div class="cta-card reveal">
+      <h2 class="cta-title">Ready to take control<br>of your learning?</h2>
+      <p class="cta-sub">Join students, teachers, and principals already using Syllabus Tracker to stay organised and achieve more.</p>
+      <div class="cta-btns">
+        <a href="{% url 'signup' %}" class="btn-primary">Create Free Account <span class="arrow">→</span></a>
+        <a href="{% url 'login' %}"  class="btn-ghost">Sign In</a>
+      </div>
+    </div>
+  </section>
+ 
+  <!-- ════ FOOTER ════ -->
+  <footer>
+    <a href="/" class="footer-brand">
+      <div class="nav-logo" style="width:28px;height:28px;font-size:14px;border-radius:7px;">📚</div>
+      Syllabus Tracker
+    </a>
+    <span class="footer-copy">© 2026 Syeda Laiba. Built with Django.</span>
+    <div class="footer-links">
+      <a href="{% url 'login' %}"  class="footer-link">Sign In</a>
+      <a href="{% url 'signup' %}" class="footer-link">Register</a>
+    </div>
+  </footer>
+ 
 </div>
-
+ 
+<script>
+/* PARTICLES */
+(function(){
+  const canvas=document.getElementById('particle-canvas');
+  const ctx=canvas.getContext('2d');
+  let W,H;const particles=[];
+  function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+  resize();window.addEventListener('resize',resize);
+  const COLORS=['rgba(244,193,65,','rgba(255,255,255,','rgba(139,92,246,','rgba(79,142,247,'];
+  class P{
+    constructor(){this.reset(true);}
+    reset(init){this.x=Math.random()*W;this.y=init?Math.random()*H:H+10;this.r=Math.random()*1.8+0.4;this.vx=(Math.random()-0.5)*0.3;this.vy=-(Math.random()*0.4+0.15);this.alpha=Math.random()*0.35+0.05;this.color=COLORS[Math.floor(Math.random()*COLORS.length)];this.tw=Math.random()*Math.PI*2;this.ts=Math.random()*0.03+0.01;}
+    update(){this.x+=this.vx;this.y+=this.vy;this.tw+=this.ts;if(this.y<-10)this.reset(false);}
+    draw(){const a=this.alpha*(0.7+0.3*Math.sin(this.tw));ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=this.color+a+')';ctx.fill();}
+  }
+  const COUNT=Math.min(120,Math.floor(window.innerWidth*window.innerHeight/12000));
+  for(let i=0;i<COUNT;i++)particles.push(new P());
+  function loop(){ctx.clearRect(0,0,W,H);particles.forEach(p=>{p.update();p.draw();});requestAnimationFrame(loop);}
+  loop();
+})();
+ 
+/* NAVBAR SCROLL */
+const navbar=document.getElementById('navbar');
+window.addEventListener('scroll',()=>{navbar.classList.toggle('scrolled',window.scrollY>40);},{passive:true});
+ 
+/* SCROLL REVEAL */
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});
+},{threshold:0.12});
+document.querySelectorAll('.reveal,.role-card,.feat-card').forEach(el=>observer.observe(el));
+ 
+/* SMOOTH ANCHOR */
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{
+    const t=document.querySelector(a.getAttribute('href'));
+    if(t){e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});}
+  });
+});
+ 
+/* 3D CARD PARALLAX */
+document.querySelectorAll('.role-card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    const dx=(e.clientX-r.left-r.width/2)/r.width;
+    const dy=(e.clientY-r.top-r.height/2)/r.height;
+    card.style.transform=`translateY(-10px) scale(1.015) rotateY(${dx*5}deg) rotateX(${-dy*4}deg)`;
+  });
+  card.addEventListener('mouseleave',()=>{card.style.transform='';card.style.transition='transform 0.5s cubic-bezier(0.34,1.2,0.64,1),border-color 0.3s ease,box-shadow 0.3s ease';});
+  card.addEventListener('mouseenter',()=>{card.style.transition='transform 0.1s ease,border-color 0.3s ease,box-shadow 0.3s ease';});
+});
+</script>
 </body>
 </html>

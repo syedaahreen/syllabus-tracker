@@ -352,24 +352,62 @@ def goal_delete(request, pk):
 @login_required
 def profile_view(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
+ 
     if request.method == 'POST':
+ 
+        # ── Handle photo DELETE ──
+        if request.POST.get('delete_photo'):
+            if profile.avatar_photo:
+                import os
+                if os.path.isfile(profile.avatar_photo.path):
+                    os.remove(profile.avatar_photo.path)
+                profile.avatar_photo = None
+                profile.save()
+                messages.success(request, 'Profile photo removed.')
+            return redirect('profile')
+ 
+        # ── Handle photo UPLOAD (separate mini-form) ──
+        if 'avatar_photo' in request.FILES:
+            photo = request.FILES['avatar_photo']
+            # Basic validation
+            allowed_types = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+            if photo.content_type not in allowed_types:
+                messages.error(request, 'Please upload a JPG, PNG, or WebP image.')
+                return redirect('profile')
+            if photo.size > 2 * 1024 * 1024:  # 2 MB limit
+                messages.error(request, 'Photo must be under 2MB.')
+                return redirect('profile')
+            # Delete old photo file if exists
+            if profile.avatar_photo:
+                import os
+                try:
+                    if os.path.isfile(profile.avatar_photo.path):
+                        os.remove(profile.avatar_photo.path)
+                except Exception:
+                    pass
+            profile.avatar_photo = photo
+            profile.save()
+            messages.success(request, 'Profile photo updated! 📸')
+            return redirect('profile')
+ 
+        # ── Handle main profile form ──
         form = UserProfileForm(request.POST, instance=profile)
         if form.is_valid():
             profile = form.save()
             user = request.user
             user.first_name = form.cleaned_data['first_name']
-            user.last_name = form.cleaned_data['last_name']
-            user.email = form.cleaned_data['email']
+            user.last_name  = form.cleaned_data['last_name']
+            user.email      = form.cleaned_data['email']
             user.save()
             messages.success(request, 'Profile updated successfully!')
             return redirect('profile')
     else:
         form = UserProfileForm(instance=profile)
-
+ 
     total_sessions = StudySession.objects.filter(user=request.user).count()
-    total_minutes = StudySession.objects.filter(user=request.user).aggregate(
+    total_minutes  = StudySession.objects.filter(user=request.user).aggregate(
         total=Sum('duration_minutes'))['total'] or 0
-
+ 
     context = {
         'form': form,
         'profile': profile,

@@ -1,8 +1,8 @@
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
-
-
+ 
+ 
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     bio = models.TextField(blank=True)
@@ -10,6 +10,13 @@ class UserProfile(models.Model):
     course = models.CharField(max_length=200, blank=True)
     semester = models.CharField(max_length=50, blank=True)
     avatar_color = models.CharField(max_length=7, default='#6366f1')
+    # ── NEW: profile photo field ──
+    avatar_photo = models.ImageField(
+        upload_to='avatars/',
+        null=True,
+        blank=True,
+        help_text='Upload a profile photo (JPG, PNG, max 2MB)'
+    )
     study_goal_hours = models.PositiveIntegerField(default=6)
     ROLE_CHOICES = [
         ('student', 'Student'),
@@ -18,18 +25,23 @@ class UserProfile(models.Model):
     ]
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='student')
     created_at = models.DateTimeField(auto_now_add=True)
-
+ 
     def __str__(self):
         return f"{self.user.username}'s Profile"
-
+ 
     def get_initials(self):
         first = self.user.first_name[0] if self.user.first_name else ''
         last = self.user.last_name[0] if self.user.last_name else ''
         if first and last:
             return f"{first}{last}".upper()
         return self.user.username[:2].upper()
-
-
+ 
+    @property
+    def has_photo(self):
+        """True if user has uploaded a real photo."""
+        return bool(self.avatar_photo)
+ 
+ 
 class Subject(models.Model):
     COLOR_CHOICES = [
         ('#6366f1', 'Indigo'),
@@ -43,7 +55,7 @@ class Subject(models.Model):
         ('#3b82f6', 'Blue'),
         ('#14b8a6', 'Teal'),
     ]
-
+ 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='subjects')
     name = models.CharField(max_length=200)
     code = models.CharField(max_length=20, blank=True)
@@ -54,21 +66,21 @@ class Subject(models.Model):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
+ 
     class Meta:
         ordering = ['-created_at']
-
+ 
     def __str__(self):
         return f"{self.name} ({self.user.username})"
-
+ 
     @property
     def completed_topics(self):
         return self.topics.filter(status='completed').count()
-
+ 
     @property
     def in_progress_topics(self):
         return self.topics.filter(status='in_progress').count()
-
+ 
     @property
     def progress_percentage(self):
         total = self.topics.count()
@@ -76,18 +88,18 @@ class Subject(models.Model):
             return 0
         completed = self.topics.filter(status='completed').count()
         return round((completed / total) * 100)
-
+ 
     @property
     def total_topics_count(self):
         return self.topics.count()
-
+ 
     @property
     def days_until_target(self):
         if self.target_date:
             delta = self.target_date - timezone.now().date()
             return delta.days
         return None
-
+ 
     @property
     def status_label(self):
         pct = self.progress_percentage
@@ -99,15 +111,15 @@ class Subject(models.Model):
             return 'In Progress'
         else:
             return 'Just Started'
-
+ 
     @property
     def average_rating(self):
         reviews = self.reviews.all()
         if not reviews:
             return 0
         return round(sum(r.rating for r in reviews) / reviews.count(), 1)
-
-
+ 
+ 
 class Topic(models.Model):
     STATUS_CHOICES = [
         ('not_started', 'Not Started'),
@@ -115,13 +127,13 @@ class Topic(models.Model):
         ('completed', 'Completed'),
         ('revision', 'Needs Revision'),
     ]
-
+ 
     PRIORITY_CHOICES = [
         ('low', 'Low'),
         ('medium', 'Medium'),
         ('high', 'High'),
     ]
-
+ 
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='topics')
     name = models.CharField(max_length=300)
     description = models.TextField(blank=True)
@@ -134,21 +146,21 @@ class Topic(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
+ 
     class Meta:
         ordering = ['order', 'created_at']
-
+ 
     def __str__(self):
         return self.name
-
+ 
     def save(self, *args, **kwargs):
         if self.status == 'completed' and not self.completed_at:
             self.completed_at = timezone.now()
         elif self.status != 'completed':
             self.completed_at = None
         super().save(*args, **kwargs)
-
-
+ 
+ 
 class StudySession(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='study_sessions')
     subject = models.ForeignKey(Subject, on_delete=models.SET_NULL, null=True, related_name='sessions')
@@ -157,43 +169,43 @@ class StudySession(models.Model):
     notes = models.TextField(blank=True)
     date = models.DateField(default=timezone.now)
     created_at = models.DateTimeField(auto_now_add=True)
-
+ 
     class Meta:
         ordering = ['-date', '-created_at']
-
+ 
     def __str__(self):
         return f"{self.user.username} - {self.subject} - {self.date}"
-
+ 
     @property
     def duration_hours(self):
         return round(self.duration_minutes / 60, 1)
-
-
+ 
+ 
 class Goal(models.Model):
     STATUS_CHOICES = [
         ('active', 'Active'),
         ('completed', 'Completed'),
         ('abandoned', 'Abandoned'),
     ]
-
+ 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='goals')
     title = models.CharField(max_length=300)
     description = models.TextField(blank=True)
     target_date = models.DateField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active')
     created_at = models.DateTimeField(auto_now_add=True)
-
+ 
     class Meta:
         ordering = ['target_date']
-
+ 
     def __str__(self):
         return self.title
-
+ 
     @property
     def is_overdue(self):
         return self.target_date < timezone.now().date() and self.status == 'active'
-
-
+ 
+ 
 class TimetableEntry(models.Model):
     DAY_CHOICES = [
         (0, 'Monday'),
@@ -204,7 +216,7 @@ class TimetableEntry(models.Model):
         (5, 'Saturday'),
         (6, 'Sunday'),
     ]
-
+ 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='timetable')
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='timetable')
     day = models.IntegerField(choices=DAY_CHOICES)
@@ -213,14 +225,14 @@ class TimetableEntry(models.Model):
     room = models.CharField(max_length=100, blank=True)
     notes = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
-
+ 
     class Meta:
         ordering = ['day', 'start_time']
-
+ 
     def __str__(self):
         return f"{self.subject.name} — {self.get_day_display()} {self.start_time}"
-
-
+ 
+ 
 class TopicNote(models.Model):
     topic = models.ForeignKey(Topic, on_delete=models.CASCADE, related_name='topic_notes')
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='topic_notes')
@@ -228,56 +240,56 @@ class TopicNote(models.Model):
     content = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
+ 
     class Meta:
         ordering = ['-created_at']
-
+ 
     def __str__(self):
         return f"Note — {self.topic.name}"
-
-
+ 
+ 
 class Announcement(models.Model):
     teacher = models.ForeignKey(User, on_delete=models.CASCADE, related_name='announcements')
     title = models.CharField(max_length=200)
     content = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
-
+ 
     class Meta:
         ordering = ['-created_at']
-
+ 
     def __str__(self):
         return self.title
-
-
+ 
+ 
 class DirectMessage(models.Model):
     sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sent_messages')
     receiver = models.ForeignKey(User, on_delete=models.CASCADE, related_name='received_messages')
     content = models.TextField()
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
-
+ 
     class Meta:
         ordering = ['created_at']
-
+ 
     def __str__(self):
         return f"{self.sender} → {self.receiver}"
-
-
+ 
+ 
 class SubjectReview(models.Model):
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='reviews')
     student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reviews')
     rating = models.PositiveIntegerField(default=5)
     review = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
-
+ 
     class Meta:
         unique_together = ('subject', 'student')
         ordering = ['-created_at']
-
+ 
     def __str__(self):
         return f"{self.student.username} — {self.subject.name}"
-
-
+ 
+ 
 class Feedback(models.Model):
     STATUS_CHOICES = [
         ('pending', 'Pending'),
@@ -295,7 +307,7 @@ class Feedback(models.Model):
         ('medium', 'Medium'),
         ('urgent', 'Urgent'),
     ]
-
+ 
     student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='feedbacks')
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='complaint')
     priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default='medium')
@@ -305,14 +317,14 @@ class Feedback(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     response = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
-
+ 
     class Meta:
         ordering = ['-created_at']
-
+ 
     def __str__(self):
         return self.title
-
-
+ 
+ 
 class Resource(models.Model):
     RESOURCE_TYPES = [
         ('pdf', 'PDF'),
@@ -320,7 +332,7 @@ class Resource(models.Model):
         ('note', 'Note'),
         ('video', 'Video'),
     ]
-
+ 
     teacher = models.ForeignKey(User, on_delete=models.CASCADE, related_name='resources')
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='resources', null=True, blank=True)
     title = models.CharField(max_length=200)
@@ -330,9 +342,9 @@ class Resource(models.Model):
     link = models.URLField(blank=True)
     content = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
-
+ 
     class Meta:
         ordering = ['-created_at']
-
+ 
     def __str__(self):
         return self.title
