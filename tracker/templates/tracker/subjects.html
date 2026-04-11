@@ -1,91 +1,80 @@
 {% extends 'tracker/base.html' %}
-{% block title %}Subjects — Syllabus Tracker{% endblock %}
-{% block page_title %}Subjects{% endblock %}
-{% block page_subtitle %}Manage and track all your subjects{% endblock %}
+{% block title %}Subjects - Syllabus Tracker{% endblock %}
+{% block page_title %}Subject Library{% endblock %}
+{% block page_subtitle %}A clearer structure for every course, target date, and topic stream.{% endblock %}
 
 {% block top_actions %}
-<button data-modal="addSubjectModal" class="btn btn-primary">+ New Subject</button>
+<button data-modal="addSubjectModal" class="btn btn-primary" type="button">New subject</button>
 {% endblock %}
 
 {% block content %}
-
 {% if subjects %}
 <div class="subjects-grid">
   {% for subject in subjects %}
   <div class="subject-card" onclick="window.location='{% url 'subject_detail' subject.pk %}'">
-    <div style="height:4px;background:{{ subject.color }};"></div>
     <div class="subject-card-header">
-      <div class="subject-icon" style="background:{{ subject.color }}22;">📖</div>
+      <div class="subject-icon" style="background:{{ subject.color }}22;color:{{ subject.color }};">{{ forloop.counter }}</div>
       <div class="subject-meta">
         <div class="subject-name">{{ subject.name }}</div>
         {% if subject.code %}<div class="subject-code">{{ subject.code }}</div>{% endif %}
       </div>
-      <div style="display:flex;gap:4px;">
-        <a href="{% url 'subject_edit' subject.pk %}"
-           onclick="event.stopPropagation();"
-           class="btn btn-ghost btn-icon">✏️</a>
-        <a href="{% url 'subject_delete' subject.pk %}"
-           onclick="event.stopPropagation();"
-           class="btn btn-ghost btn-icon">🗑</a>
+      <div class="flex gap-8">
+        <a href="{% url 'subject_edit' subject.pk %}" onclick="event.stopPropagation();" class="btn btn-ghost btn-icon">Ed</a>
+        <a href="{% url 'subject_delete' subject.pk %}" onclick="event.stopPropagation();" class="btn btn-ghost btn-icon">Del</a>
       </div>
     </div>
     <div class="subject-card-body">
       <div class="subject-progress-row">
-        <span class="subject-progress-pct" style="color:{{ subject.color }};">
-          {{ subject.progress_percentage }}%
-        </span>
-        <span class="subject-topic-count">
-          {{ subject.completed_topics }}/{{ subject.total_topics_count }} topics
-        </span>
+        <span class="font-bold" style="color:{{ subject.color }};">{{ subject.progress_percentage }}%</span>
+        <span class="text-sm">{{ subject.completed_topics }}/{{ subject.total_topics_count }} topics</span>
       </div>
       <div class="progress-bar-wrap">
-        <div class="progress-bar-fill"
-          style="width:{{ subject.progress_percentage }}%;
-                 --fill-color:{{ subject.color }};
-                 --fill-color-light:{{ subject.color }};">
-        </div>
+        <div class="progress-bar-fill" style="width:{{ subject.progress_percentage }}%;--fill-color:{{ subject.color }};--fill-color-light:{{ subject.color }};"></div>
       </div>
       <div class="subject-tags">
-        <span class="tag tag-completed">✓ {{ subject.completed_topics }} done</span>
-        <span class="tag tag-in-progress">◑ {{ subject.in_progress_topics }} active</span>
+        <span class="tag tag-completed">{{ subject.completed_topics }} done</span>
+        <span class="tag tag-in-progress">{{ subject.in_progress_topics }} active</span>
         {% if subject.target_date %}
-        <span class="tag tag-not-started">📅 {{ subject.target_date|date:"M d" }}</span>
+        <span class="tag tag-not-started">{{ subject.target_date|date:"M d" }}</span>
         {% endif %}
       </div>
     </div>
   </div>
   {% endfor %}
 </div>
-
 {% else %}
-<div class="empty-state">
-  <div class="empty-state-icon">📚</div>
-  <h3>No subjects yet</h3>
-  <p>Add your first subject to start tracking your syllabus progress</p>
-  <button data-modal="addSubjectModal" class="btn btn-primary">+ Add Your First Subject</button>
+<div class="card">
+  <div class="empty-state">
+    <div class="empty-state-icon">Plan</div>
+    <h3>No subjects yet</h3>
+    <p>Add your first subject to start structuring the rest of the platform around it.</p>
+    <button data-modal="addSubjectModal" class="btn btn-primary" type="button">Create first subject</button>
+  </div>
 </div>
 {% endif %}
 
-<!-- Add Subject Modal -->
 <div class="modal-overlay" id="addSubjectModal">
   <div class="modal">
     <div class="modal-header">
-      <div class="modal-title">📖 New Subject</div>
-      <button class="modal-close" data-modal-close="addSubjectModal">✕</button>
+      <div>
+        <div class="eyebrow">New subject</div>
+        <div class="modal-title">Create a subject</div>
+      </div>
+      <button class="modal-close" data-modal-close="addSubjectModal" type="button">x</button>
     </div>
     <form method="post" action="{% url 'subject_create' %}">
       {% csrf_token %}
       <div class="form-group">
-        <label class="form-label">Subject Name *</label>
+        <label class="form-label">Subject name</label>
         {{ form.name }}
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Subject Code</label>
+          <label class="form-label">Code</label>
           {{ form.code }}
         </div>
         <div class="form-group">
-          <label class="form-label">Target Date</label>
+          <label class="form-label">Target date</label>
           {{ form.target_date }}
         </div>
       </div>
@@ -95,24 +84,15 @@
       </div>
       <div class="form-group">
         <label class="form-label">Color</label>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+        <div class="flex gap-12" style="flex-wrap:wrap;">
           {% for value, label in form.color.field.choices %}
-          <div style="cursor:pointer;"
-            onclick="document.getElementById('id_color').value='{{ value }}';
-                     document.querySelectorAll('.color-dot').forEach(d=>d.style.outline='none');
-                     this.querySelector('.color-dot').style.outline='3px solid white';">
-            <div class="color-dot"
-              style="width:28px;height:28px;border-radius:50%;background:{{ value }};
-              {% if forloop.first %}outline:3px solid white;outline-offset:2px;{% endif %}">
-            </div>
-          </div>
+          <button type="button" style="width:2rem;height:2rem;border-radius:999px;border:2px solid var(--border);background:{{ value }};cursor:pointer;" onclick="document.getElementById('id_color').value='{{ value }}';document.querySelectorAll('.color-choice').forEach((el)=>el.style.outline='none');this.style.outline='3px solid rgba(255,255,255,0.9)';" class="color-choice"></button>
           {% endfor %}
         </div>
         <div style="display:none;">{{ form.color }}</div>
       </div>
-      <button type="submit" class="btn btn-primary w-full">Create Subject</button>
+      <button type="submit" class="btn btn-primary w-full">Create subject</button>
     </form>
   </div>
 </div>
-
 {% endblock %}

@@ -172,7 +172,9 @@
 {% block extra_js %}
 <script>
   function toggleFields() {
-    const type = document.getElementById('resourceType').value;
+    const typeEl = document.getElementById('resourceType');
+    if (!typeEl) return;
+    const type = typeEl.value;
     document.getElementById('fileField').style.display = type === 'pdf' ? 'block' : 'none';
     document.getElementById('linkField').style.display = (type === 'link' || type === 'video') ? 'block' : 'none';
     document.getElementById('contentField').style.display = type === 'note' ? 'block' : 'none';

@@ -1,102 +1,107 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign In — Syllabus Tracker</title>
-  {% load static %}
-  <link rel="stylesheet" href="{% static 'tracker/style.css' %}">
+  <title>Sign In - Syllabus Tracker</title>
+  <link rel="stylesheet" href="{% static 'tracker/style.css' %}?v=20">
 </head>
 <body>
+  <div class="app-backdrop" aria-hidden="true">
+    <div class="backdrop-orb orb-a"></div>
+    <div class="backdrop-orb orb-b"></div>
+    <div class="backdrop-grid"></div>
+  </div>
 
-<div class="auth-page">
-  <div class="auth-bg-deco"></div>
-
-  <div class="auth-card">
-    <div class="auth-logo">
-      <div class="brand-icon">📚</div>
-      <h1 class="auth-title">Welcome Back</h1>
-      <p class="auth-subtitle">Sign in to continue your learning journey</p>
-    </div>
-
-    {% if messages %}
-    {% for message in messages %}
-    <div class="alert alert-{{ message.tags }}" style="margin-bottom:16px;">
-      <span>{{ message }}</span>
-    </div>
-    {% endfor %}
-    {% endif %}
-
-    {% if form.non_field_errors %}
-    <div class="alert alert-error" style="margin-bottom:16px;">
-      <span>❌</span>
-      <span>{{ form.non_field_errors.0 }}</span>
-    </div>
-    {% endif %}
-
-    <form method="post">
-      {% csrf_token %}
-
-      <div class="form-group">
-        <label class="form-label">Username</label>
-        {{ form.username }}
-        {% if form.username.errors %}
-        <div class="form-error">{{ form.username.errors.0 }}</div>
-        {% endif %}
-      </div>
-
-      <div class="form-group">
-        <label class="form-label">Password</label>
-        <div style="position:relative;display:block;width:100%;">
-          {{ form.password }}
-          <button type="button" id="togglePassword" style="
-            position:absolute;
-            right:12px;
-            top:50%;
-            transform:translateY(-50%);
-            background:none;
-            border:none;
-            cursor:pointer;
-            font-size:1.1rem;
-            color:#94a3b8;
-            padding:0;
-            line-height:1;
-            z-index:10;">👁️</button>
+  <div class="auth-page">
+    <div class="auth-shell">
+      <section class="auth-panel">
+        <div>
+          <a href="{% url 'landing' %}" class="brand-lockup">
+            <div class="brand-mark">ST</div>
+            <div>
+              <div class="brand-kicker">Academic OS</div>
+              <div class="brand-name">Syllabus Tracker</div>
+            </div>
+          </a>
+          <div class="hero-chip">Welcome back</div>
+          <h1 class="auth-panel-title">Step back into a workspace built around clarity.</h1>
+          <p class="auth-panel-copy">Track lessons, study time, deadlines, and communication in one place without the usual clutter.</p>
+          <div class="auth-points">
+            <div class="auth-point">
+              <strong>Students</strong>
+              <div class="text-sm">Follow your syllabus with progress, focus sessions, and goals.</div>
+            </div>
+            <div class="auth-point">
+              <strong>Teachers and principals</strong>
+              <div class="text-sm">Manage classes, resources, announcements, and institutional visibility.</div>
+            </div>
+          </div>
         </div>
-        {% if form.password.errors %}
-        <div class="form-error">{{ form.password.errors.0 }}</div>
+        <div class="text-sm">One platform, three role-aware dashboards, one calmer workflow.</div>
+      </section>
+
+      <section class="auth-card">
+        <div class="eyebrow">Sign in</div>
+        <h2 class="auth-title">Continue your session</h2>
+        <p class="auth-subtitle">Use your account to open your dashboard and pick up where you left off.</p>
+
+        {% if messages %}
+          {% for message in messages %}
+          <div class="alert alert-{{ message.tags }}" style="margin-bottom:1rem;">
+            <span class="alert-mark">i</span>
+            <span>{{ message }}</span>
+          </div>
+          {% endfor %}
         {% endif %}
-      </div>
 
-      <button type="submit" class="btn btn-primary w-full btn-lg">
-        Sign In →
-      </button>
-    </form>
+        {% if form.non_field_errors %}
+        <div class="alert alert-error" style="margin-bottom:1rem;">
+          <span class="alert-mark">!</span>
+          <span>{{ form.non_field_errors.0 }}</span>
+        </div>
+        {% endif %}
 
-    <div class="auth-footer-link">
-      Don't have an account? <a href="{% url 'signup' %}">Sign up free</a>
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-group">
+            <label class="form-label">Username</label>
+            {{ form.username }}
+            {% if form.username.errors %}<div class="form-error">{{ form.username.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <div style="position:relative;">
+              {{ form.password }}
+              <button type="button" id="togglePassword" style="position:absolute;right:1rem;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--text-muted);cursor:pointer;">Show</button>
+            </div>
+            {% if form.password.errors %}<div class="form-error">{{ form.password.errors.0 }}</div>{% endif %}
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg w-full">Open dashboard</button>
+        </form>
+
+        <div class="auth-footer-link">
+          Need an account? <a href="{% url 'signup' %}">Create one</a>
+        </div>
+      </section>
     </div>
   </div>
-</div>
 
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  const toggleBtn = document.getElementById('togglePassword');
-  const passwordInput = document.querySelector('input[name="password"]');
-  if (toggleBtn && passwordInput) {
-    passwordInput.style.paddingRight = '42px';
-    toggleBtn.addEventListener('click', () => {
-      if (passwordInput.type === 'password') {
-        passwordInput.type = 'text';
-        toggleBtn.innerHTML = '🙈';
-      } else {
-        passwordInput.type = 'password';
-        toggleBtn.innerHTML = '👁️';
-      }
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const toggleBtn = document.getElementById('togglePassword');
+      const passwordInput = document.querySelector('input[name="password"]');
+      if (!toggleBtn || !passwordInput) return;
+      passwordInput.style.paddingRight = '4.5rem';
+      toggleBtn.addEventListener('click', () => {
+        const showing = passwordInput.type === 'text';
+        passwordInput.type = showing ? 'password' : 'text';
+        toggleBtn.textContent = showing ? 'Show' : 'Hide';
+      });
     });
-  }
-});
-</script>
-
+  </script>
 </body>
 </html>

@@ -1,0 +1,270 @@
+{% extends 'tracker/base.html' %}
+{% block title %}{{ group.name }} — Study Group{% endblock %}
+{% block page_title %}{{ group.name }}{% endblock %}
+{% block page_subtitle %}{{ group.member_count }} members · {% if group.subject %}{{ group.subject.name }}{% else %}General{% endif %}{% endblock %}
+
+{% block top_actions %}
+{% if profile.role == 'teacher' and group.teacher == request.user %}
+<a href="{% url 'study_group_edit' group.pk %}" class="btn btn-secondary">✏️ Edit</a>
+<button data-modal="addMemberModal" class="btn btn-secondary">➕ Add Member</button>
+<form method="POST" action="{% url 'study_group_delete' group.pk %}" style="display:inline;">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-secondary" style="color:#ef4444;"
+    onclick="return confirm('Delete this group?')">🗑 Delete</button>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 280px;gap:20px;align-items:start;">
+
+  <!-- LEFT: Chat + Tabs -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <!-- Tabs -->
+    <div style="display:flex;gap:8px;">
+      <button onclick="showTab('chat')" id="tab-chat" class="btn btn-primary btn-sm">💬 Chat</button>
+      <button onclick="showTab('doubts')" id="tab-doubts" class="btn btn-secondary btn-sm">❓ Doubts ({{ doubts.count }})</button>
+      <button onclick="showTab('files')" id="tab-files" class="btn btn-secondary btn-sm">📁 Files ({{ files.count }})</button>
+    </div>
+
+    <!-- CHAT TAB -->
+    <div id="tab-chat-content" class="card" style="display:flex;flex-direction:column;height:500px;">
+      <div id="chat-messages" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:16px;">
+        {% if chat_messages %}
+          {% for msg in chat_messages %}
+          <div style="display:flex;gap:10px;{% if msg.sender == request.user %}flex-direction:row-reverse;{% endif %}">
+            <div style="
+              width:32px;height:32px;border-radius:50%;flex-shrink:0;
+              background:{{ msg.sender.profile.avatar_color|default:'#6366f1' }};
+              display:flex;align-items:center;justify-content:center;
+              font-size:0.75rem;font-weight:700;color:white;">
+              {{ msg.sender.profile.get_initials }}
+            </div>
+            <div style="max-width:70%;">
+              <div style="font-size:0.68rem;color:var(--text-muted);margin-bottom:3px;
+                {% if msg.sender == request.user %}text-align:right;{% endif %}">
+                {{ msg.sender.get_full_name|default:msg.sender.username }} · {{ msg.created_at|timesince }} ago
+              </div>
+              <div style="
+                padding:10px 14px;border-radius:14px;font-size:0.85rem;
+                {% if msg.sender == request.user %}
+                  background:linear-gradient(135deg,#6366f1,#8b5cf6);color:white;border-radius:14px 4px 14px 14px;
+                {% else %}
+                  background:var(--bg-elevated);color:var(--text-primary);border-radius:4px 14px 14px 14px;
+                {% endif %}">
+                {{ msg.content }}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center;color:var(--text-muted);padding:40px;">No messages yet. Say hello! 👋</div>
+        {% endif %}
+      </div>
+      <!-- Chat Input -->
+      <div style="padding:12px;border-top:1px solid var(--border);">
+        <form method="POST" action="{% url 'study_group_send' group.pk %}" style="display:flex;gap:8px;">
+          {% csrf_token %}
+          <input type="hidden" name="message_type" value="chat">
+          <input type="text" name="content" class="form-input" placeholder="Type a message..." required
+            style="flex:1;margin:0;">
+          <button type="submit" class="btn btn-primary">Send</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- DOUBTS TAB -->
+    <div id="tab-doubts-content" class="card" style="display:none;">
+      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+        {% if doubts %}
+          {% for doubt in doubts %}
+          <div style="
+            padding:14px;border-radius:12px;
+            background:var(--bg-elevated);
+            border-left:3px solid {% if doubt.is_doubt_resolved %}#22c55e{% else %}#f97316{% endif %};">
+            <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;">
+              <div style="flex:1;">
+                <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:4px;">
+                  ❓ {{ doubt.sender.get_full_name|default:doubt.sender.username }} · {{ doubt.created_at|timesince }} ago
+                </div>
+                <div style="font-size:0.88rem;color:var(--text-primary);">{{ doubt.content }}</div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+                {% if doubt.is_doubt_resolved %}
+                <span style="font-size:0.7rem;padding:3px 8px;border-radius:20px;background:rgba(34,197,94,0.15);color:#22c55e;font-weight:600;">✅ Resolved</span>
+                {% else %}
+                <span style="font-size:0.7rem;padding:3px 8px;border-radius:20px;background:rgba(249,115,22,0.15);color:#f97316;font-weight:600;">⏳ Pending</span>
+                {% if profile.role == 'teacher' and group.teacher == request.user %}
+                <form method="POST" action="{% url 'study_group_resolve_doubt' group.pk doubt.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-secondary btn-sm" style="font-size:0.7rem;">Mark Resolved</button>
+                </form>
+                {% endif %}
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center;color:var(--text-muted);padding:40px;">No doubts posted yet 🎉</div>
+        {% endif %}
+      </div>
+      <!-- Post Doubt -->
+      <div style="padding:12px;border-top:1px solid var(--border);">
+        <form method="POST" action="{% url 'study_group_send' group.pk %}" style="display:flex;gap:8px;">
+          {% csrf_token %}
+          <input type="hidden" name="message_type" value="doubt">
+          <input type="text" name="content" class="form-input" placeholder="Post your doubt here..." required style="flex:1;margin:0;">
+          <button type="submit" class="btn btn-primary">Ask ❓</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- FILES TAB -->
+    <div id="tab-files-content" class="card" style="display:none;">
+      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+        {% if files %}
+          {% for file in files %}
+          <div style="padding:12px;border-radius:12px;background:var(--bg-elevated);display:flex;align-items:center;gap:12px;">
+            <div style="font-size:1.5rem;">
+              {% if file.is_image %}🖼{% elif file.is_pdf %}📄{% else %}📁{% endif %}
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:0.82rem;font-weight:600;color:var(--text-primary);">{{ file.file_name }}</div>
+              <div style="font-size:0.7rem;color:var(--text-muted);">{{ file.sender.get_full_name|default:file.sender.username }} · {{ file.created_at|timesince }} ago</div>
+            </div>
+            <a href="{{ file.file.url }}" target="_blank" class="btn btn-secondary btn-sm">View</a>
+          </div>
+          {% if file.is_image %}
+          <img src="{{ file.file.url }}" style="max-width:100%;border-radius:12px;margin-top:-8px;" alt="{{ file.file_name }}">
+          {% endif %}
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center;color:var(--text-muted);padding:40px;">No files shared yet 📁</div>
+        {% endif %}
+      </div>
+      <!-- Upload File -->
+      <div style="padding:12px;border-top:1px solid var(--border);">
+        <form method="POST" action="{% url 'study_group_send' group.pk %}" enctype="multipart/form-data" style="display:flex;gap:8px;align-items:center;">
+          {% csrf_token %}
+          <input type="hidden" name="message_type" value="file">
+          <input type="hidden" name="content" value="Shared a file">
+          <input type="file" name="file" accept="image/*,.pdf,.doc,.docx" required class="form-input" style="flex:1;margin:0;">
+          <button type="submit" class="btn btn-primary">Upload 📁</button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: Members + Info -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <!-- Group Info -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px;">Group Info</div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <div style="
+          width:48px;height:48px;border-radius:12px;
+          background:{{ group.avatar_color }};
+          display:flex;align-items:center;justify-content:center;
+          font-size:1.4rem;font-weight:800;color:white;">
+          {{ group.name|first|upper }}
+        </div>
+        <div>
+          <div style="font-weight:700;color:var(--text-primary);">{{ group.name }}</div>
+          {% if group.subject %}<div style="font-size:0.75rem;color:var(--text-muted);">📖 {{ group.subject.name }}</div>{% endif %}
+        </div>
+      </div>
+      {% if group.description %}
+      <div style="font-size:0.82rem;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;">{{ group.description }}</div>
+      {% endif %}
+      {% if profile.role == 'teacher' and group.teacher == request.user %}
+      <div style="
+        padding:10px;border-radius:10px;
+        background:rgba(99,102,241,0.1);
+        border:1px dashed rgba(99,102,241,0.3);
+        text-align:center;">
+        <div style="font-size:0.68rem;color:var(--text-muted);margin-bottom:4px;">INVITE CODE</div>
+        <div style="font-size:1.2rem;font-weight:800;letter-spacing:0.15em;color:#6366f1;">{{ group.invite_code }}</div>
+        <div style="font-size:0.68rem;color:var(--text-muted);margin-top:4px;">Share this with students</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Members -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px;">👥 Members ({{ group.member_count }})</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        {% for member in members %}
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="
+            width:32px;height:32px;border-radius:50%;flex-shrink:0;
+            background:{{ member.profile.avatar_color|default:'#6366f1' }};
+            display:flex;align-items:center;justify-content:center;
+            font-size:0.72rem;font-weight:700;color:white;">
+            {{ member.profile.get_initials }}
+          </div>
+          <div>
+            <div style="font-size:0.82rem;font-weight:600;color:var(--text-primary);">
+              {{ member.get_full_name|default:member.username }}
+              {% if member == group.teacher %}<span style="font-size:0.65rem;color:#6366f1;margin-left:4px;">👑 Teacher</span>{% endif %}
+            </div>
+            <div style="font-size:0.68rem;color:var(--text-muted);">{{ member.profile.role|capfirst }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Add Member Modal -->
+{% if profile.role == 'teacher' and group.teacher == request.user %}
+<div class="modal-overlay" id="addMemberModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">➕ Add Member</div>
+      <button class="modal-close" data-modal-close="addMemberModal">✕</button>
+    </div>
+    <form method="POST" action="{% url 'study_group_add_member' group.pk %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Student Username</label>
+        <input type="text" name="username" class="form-input" placeholder="Enter exact username" required>
+      </div>
+      <button type="submit" class="btn btn-primary w-full">Add to Group</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showTab(tab) {
+  ['chat','doubts','files'].forEach(t => {
+    document.getElementById(`tab-${t}-content`).style.display = t === tab ? 'flex' : 'none';
+    const btn = document.getElementById(`tab-${t}`);
+    if(t === tab) {
+      btn.classList.remove('btn-secondary');
+      btn.classList.add('btn-primary');
+    } else {
+      btn.classList.remove('btn-primary');
+      btn.classList.add('btn-secondary');
+    }
+  });
+  if(tab === 'chat') {
+    document.getElementById(`tab-${tab}-content`).style.display = 'flex';
+    document.getElementById(`tab-${tab}-content`).style.flexDirection = 'column';
+  }
+}
+
+// Auto scroll chat to bottom
+const chatBox = document.getElementById('chat-messages');
+if(chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+</script>
+{% endblock %}

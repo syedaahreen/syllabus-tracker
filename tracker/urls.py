@@ -78,4 +78,26 @@ urlpatterns = [
 
     # Principal Monitor
     path('principal/monitor/', views.principal_monitor, name='principal_monitor'),
+
+    # Study Groups
+    path('groups/', views.study_groups, name='study_groups'),
+    path('groups/create/', views.study_group_create, name='study_group_create'),
+    path('groups/join/', views.study_group_join, name='study_group_join'),
+    path('groups/<int:pk>/', views.study_group_detail, name='study_group_detail'),
+    path('groups/<int:pk>/send/', views.study_group_send, name='study_group_send'),
+    path('groups/<int:pk>/edit/', views.study_group_edit, name='study_group_edit'),
+    path('groups/<int:pk>/add-member/', views.study_group_add_member, name='study_group_add_member'),
+    path('groups/<int:pk>/delete/', views.study_group_delete, name='study_group_delete'),
+    path('groups/<int:pk>/resolve/<int:msg_pk>/', views.study_group_resolve_doubt, name='study_group_resolve_doubt'),
+
+    # To-Do List
+    path('todo/', views.todo_list, name='todo_list'),
+    path('todo/create/', views.todo_create, name='todo_create'),
+    path('todo/<int:pk>/toggle/', views.todo_toggle, name='todo_toggle'),
+    path('todo/<int:pk>/delete/', views.todo_delete, name='todo_delete'),
+
+    # Account Security
+    path('security/', views.account_security, name='account_security'),
+    path('security/change-password/', views.change_password, name='change_password'),
+    path('security/delete-account/', views.delete_account, name='delete_account'),
 ]

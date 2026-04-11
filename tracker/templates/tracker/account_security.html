@@ -1,0 +1,203 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Account Security — Syllabus Tracker{% endblock %}
+{% block page_title %}Account Security{% endblock %}
+{% block page_subtitle %}Manage your password and account settings{% endblock %}
+
+{% block content %}
+<div style="max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:20px;">
+
+  <!-- Account Info -->
+  <div class="card">
+    <div class="card-title" style="margin-bottom:16px;">👤 Account Info</div>
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div style="
+        width:60px;height:60px;border-radius:50%;flex-shrink:0;
+        background:{{ profile.avatar_color|default:'#6366f1' }};
+        display:flex;align-items:center;justify-content:center;
+        font-size:1.4rem;font-weight:800;color:white;">
+        {{ profile.get_initials }}
+      </div>
+      <div>
+        <div style="font-size:1rem;font-weight:700;color:var(--text-primary);">{{ request.user.get_full_name|default:request.user.username }}</div>
+        <div style="font-size:0.8rem;color:var(--text-muted);">{{ request.user.email }}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">
+          Joined {{ request.user.date_joined|date:"M d, Y" }} ·
+          {% if profile.role == 'teacher' %}👩‍🏫 Teacher
+          {% elif profile.role == 'principal' %}🏫 Principal
+          {% else %}🎓 Student{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password -->
+  <div class="card">
+    <div class="card-title" style="margin-bottom:16px;">🔑 Change Password</div>
+    <form method="POST" action="{% url 'change_password' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Current Password</label>
+        <div style="position:relative;">
+          <input type="password" name="current_password" class="form-input"
+            placeholder="Enter current password" required style="padding-right:42px;">
+          <button type="button" onclick="togglePwd(this)" style="
+            position:absolute;right:12px;top:50%;transform:translateY(-50%);
+            background:none;border:none;cursor:pointer;font-size:1rem;
+            color:var(--text-muted);">👁️</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">New Password</label>
+        <div style="position:relative;">
+          <input type="password" name="new_password" class="form-input"
+            placeholder="Min 8 characters" required style="padding-right:42px;">
+          <button type="button" onclick="togglePwd(this)" style="
+            position:absolute;right:12px;top:50%;transform:translateY(-50%);
+            background:none;border:none;cursor:pointer;font-size:1rem;
+            color:var(--text-muted);">👁️</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm New Password</label>
+        <div style="position:relative;">
+          <input type="password" name="confirm_password" class="form-input"
+            placeholder="Repeat new password" required style="padding-right:42px;">
+          <button type="button" onclick="togglePwd(this)" style="
+            position:absolute;right:12px;top:50%;transform:translateY(-50%);
+            background:none;border:none;cursor:pointer;font-size:1rem;
+            color:var(--text-muted);">👁️</button>
+        </div>
+      </div>
+
+      <!-- Password Strength -->
+      <div style="margin-bottom:16px;">
+        <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:6px;">Password Strength</div>
+        <div style="height:6px;border-radius:3px;background:var(--bg-soft);overflow:hidden;">
+          <div id="strength-bar" style="height:100%;width:0%;border-radius:3px;transition:all 0.3s ease;background:#ef4444;"></div>
+        </div>
+        <div id="strength-label" style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;"></div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full">🔑 Change Password</button>
+    </form>
+  </div>
+
+  <!-- Active Sessions -->
+  <div class="card">
+    <div class="card-title" style="margin-bottom:16px;">🔐 Security Tips</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:10px;background:var(--bg-soft);">
+        <span style="font-size:1.1rem;">✅</span>
+        <div>
+          <div style="font-size:0.82rem;font-weight:600;color:var(--text-primary);">Use a strong password</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);">At least 8 characters with numbers and symbols</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:10px;background:var(--bg-soft);">
+        <span style="font-size:1.1rem;">✅</span>
+        <div>
+          <div style="font-size:0.82rem;font-weight:600;color:var(--text-primary);">Don't share your password</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);">Never share your login credentials with anyone</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:10px;background:var(--bg-soft);">
+        <span style="font-size:1.1rem;">✅</span>
+        <div>
+          <div style="font-size:0.82rem;font-weight:600;color:var(--text-primary);">Log out on shared devices</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);">Always sign out when using public computers</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Account -->
+  <div class="card" style="border:1px solid rgba(239,68,68,0.3);">
+    <div class="card-title" style="color:#ef4444;margin-bottom:8px;">⚠️ Danger Zone</div>
+    <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:16px;">
+      Deleting your account is permanent. All your subjects, topics, sessions, goals and data will be lost forever.
+    </p>
+    <button data-modal="deleteAccountModal" class="btn btn-danger w-full">
+      🗑 Delete My Account
+    </button>
+  </div>
+
+</div>
+
+<!-- Delete Account Modal -->
+<div class="modal-overlay" id="deleteAccountModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" style="color:#ef4444;">⚠️ Delete Account</div>
+      <button class="modal-close" data-modal-close="deleteAccountModal">✕</button>
+    </div>
+    <div style="
+      padding:16px;border-radius:12px;
+      background:rgba(239,68,68,0.08);
+      border:1px solid rgba(239,68,68,0.2);
+      margin-bottom:16px;">
+      <div style="font-size:0.88rem;font-weight:600;color:#ef4444;margin-bottom:4px;">This cannot be undone!</div>
+      <div style="font-size:0.82rem;color:var(--text-muted);">
+        All your data including subjects, topics, study sessions, goals, notes and messages will be permanently deleted.
+      </div>
+    </div>
+    <form method="POST" action="{% url 'delete_account' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Enter your password to confirm</label>
+        <input type="password" name="password" class="form-input"
+          placeholder="Your current password" required>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button type="button" data-modal-close="deleteAccountModal"
+          class="btn btn-secondary" style="flex:1;">Cancel</button>
+        <button type="submit" class="btn btn-danger" style="flex:1;">
+          Yes, Delete Account
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Password visibility toggle
+function togglePwd(btn) {
+  const input = btn.previousElementSibling;
+  if (input.type === 'password') {
+    input.type = 'text';
+    btn.innerHTML = '🙈';
+  } else {
+    input.type = 'password';
+    btn.innerHTML = '👁️';
+  }
+}
+
+// Password strength checker
+const newPwdInput = document.querySelector('input[name="new_password"]');
+if (newPwdInput) {
+  newPwdInput.addEventListener('input', function() {
+    const val = this.value;
+    const bar = document.getElementById('strength-bar');
+    const label = document.getElementById('strength-label');
+    let strength = 0;
+    if (val.length >= 8) strength++;
+    if (/[A-Z]/.test(val)) strength++;
+    if (/[0-9]/.test(val)) strength++;
+    if (/[^A-Za-z0-9]/.test(val)) strength++;
+    const levels = [
+      { w: '0%', c: '#ef4444', t: '' },
+      { w: '25%', c: '#ef4444', t: '😟 Weak' },
+      { w: '50%', c: '#f59e0b', t: '😐 Fair' },
+      { w: '75%', c: '#3b82f6', t: '😊 Good' },
+      { w: '100%', c: '#10b981', t: '💪 Strong' },
+    ];
+    bar.style.width = levels[strength].w;
+    bar.style.background = levels[strength].c;
+    label.textContent = levels[strength].t;
+    label.style.color = levels[strength].c;
+  });
+}
+</script>
+{% endblock %}

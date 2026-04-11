@@ -348,3 +348,89 @@ class Resource(models.Model):
  
     def __str__(self):
         return self.title
+    
+    import uuid
+
+class StudyGroup(models.Model):
+    name = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    subject = models.ForeignKey(Subject, on_delete=models.SET_NULL, null=True, blank=True, related_name='study_groups')
+    teacher = models.ForeignKey(User, on_delete=models.CASCADE, related_name='created_groups')
+    members = models.ManyToManyField(User, related_name='study_groups', blank=True)
+    invite_code = models.CharField(max_length=10, unique=True, blank=True)
+    avatar_color = models.CharField(max_length=7, default='#6366f1')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        if not self.invite_code:
+            self.invite_code = uuid.uuid4().hex[:8].upper()
+        super().save(*args, **kwargs)
+
+    @property
+    def member_count(self):
+        return self.members.count()
+
+
+class GroupMessage(models.Model):
+    MESSAGE_TYPES = [
+        ('chat', 'Chat'),
+        ('doubt', 'Doubt'),
+        ('file', 'File'),
+    ]
+    group = models.ForeignKey(StudyGroup, on_delete=models.CASCADE, related_name='messages')
+    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name='group_messages')
+    content = models.TextField(blank=True)
+    message_type = models.CharField(max_length=10, choices=MESSAGE_TYPES, default='chat')
+    file = models.FileField(upload_to='group_files/', null=True, blank=True)
+    file_name = models.CharField(max_length=200, blank=True)
+    is_doubt_resolved = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f"{self.sender.username} in {self.group.name}"
+
+    @property
+    def is_image(self):
+        if self.file:
+            name = self.file.name.lower()
+            return any(name.endswith(ext) for ext in ['.jpg', '.jpeg', '.png', '.gif', '.webp'])
+        return False
+
+    @property
+    @property
+    def is_pdf(self):
+        if self.file:
+            return self.file.name.lower().endswith('.pdf')
+        return False
+
+
+class TodoItem(models.Model):
+    PRIORITY_CHOICES = [
+        ('low', 'Low'),
+        ('medium', 'Medium'),
+        ('high', 'High'),
+    ]
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='todos')
+    title = models.CharField(max_length=300)
+    subject = models.ForeignKey(Subject, on_delete=models.SET_NULL, null=True, blank=True, related_name='todos')
+    priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default='medium')
+    due_time = models.TimeField(null=True, blank=True)
+    is_completed = models.BooleanField(default=False)
+    date = models.DateField(default=timezone.now)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['is_completed', 'priority', 'due_time']
+
+    def __str__(self):
+        return self.title

@@ -1,0 +1,58 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Edit Group — {{ group.name }}{% endblock %}
+{% block page_title %}Edit Group{% endblock %}
+{% block page_subtitle %}Update group details{% endblock %}
+
+{% block content %}
+<div style="max-width:600px;margin:0 auto;">
+  <div class="card">
+    <div class="card-title" style="margin-bottom:20px;">✏️ Edit "{{ group.name }}"</div>
+    <form method="POST">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Group Name *</label>
+        <input type="text" name="name" class="form-input" value="{{ group.name }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-input" rows="3">{{ group.description }}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Subject</label>
+        <select name="subject" class="form-input">
+          <option value="">— No subject —</option>
+          {% for subject in subjects %}
+          <option value="{{ subject.pk }}" {% if group.subject and group.subject.pk == subject.pk %}selected{% endif %}>
+            {{ subject.name }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Group Color</label>
+        <input type="color" name="color" value="{{ group.avatar_color }}"
+          style="width:60px;height:40px;border-radius:8px;border:none;cursor:pointer;">
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <button type="submit" class="btn btn-primary">Save Changes ✅</button>
+        <a href="{% url 'study_group_detail' group.pk %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Danger Zone -->
+  <div class="card" style="margin-top:16px;border:1px solid rgba(239,68,68,0.3);">
+    <div class="card-title" style="color:#ef4444;margin-bottom:12px;">⚠️ Danger Zone</div>
+    <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px;">
+      Deleting this group will remove all messages, doubts and files permanently.
+    </p>
+    <form method="POST" action="{% url 'study_group_delete' group.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-secondary" style="color:#ef4444;border-color:#ef4444;"
+        onclick="return confirm('Are you sure? This cannot be undone!')">
+        🗑 Delete Group
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -7,20 +7,26 @@ from django.utils import timezone
 from django.db.models import Sum, Count, Q
 from datetime import timedelta, date
 import json
-
+from datetime import datetime
+from .models import TimetableEntry
+ 
 from .models import UserProfile, Subject, Topic, StudySession, Goal
 from .forms import (
     CustomSignUpForm, CustomLoginForm, UserProfileForm,
     SubjectForm, TopicForm, StudySessionForm, GoalForm
 )
-
-
+ 
+ 
 def landing(request):
     if request.user.is_authenticated:
         return redirect('dashboard')
     return render(request, 'tracker/landing.html')
-
-
+ 
+ 
+def demo(request):
+    return render(request, 'tracker/demo.html')
+ 
+ 
 def signup_view(request):
     if request.user.is_authenticated:
         return redirect('dashboard')
@@ -42,8 +48,8 @@ def signup_view(request):
     else:
         form = CustomSignUpForm()
     return render(request, 'tracker/signup.html', {'form': form})
-
-
+ 
+ 
 def login_view(request):
     if request.user.is_authenticated:
         return redirect('dashboard')
@@ -62,14 +68,14 @@ def login_view(request):
     else:
         form = CustomLoginForm()
     return render(request, 'tracker/login.html', {'form': form})
-
-
+ 
+ 
 def logout_view(request):
     logout(request)
     messages.info(request, 'You have been logged out.')
     return redirect('landing')
-
-
+ 
+ 
 @login_required
 def dashboard(request):
     user = request.user
@@ -79,35 +85,35 @@ def dashboard(request):
     if profile.role == 'principal':
         return redirect('principal_dashboard')
     subjects = Subject.objects.filter(user=user, is_active=True)
-
+ 
     total_subjects = subjects.count()
     total_topics = Topic.objects.filter(subject__user=user).count()
     completed_topics = Topic.objects.filter(subject__user=user, status='completed').count()
     overall_progress = round((completed_topics / total_topics * 100) if total_topics > 0 else 0)
-
+ 
     week_start = timezone.now().date() - timedelta(days=timezone.now().weekday())
     weekly_sessions = StudySession.objects.filter(user=user, date__gte=week_start)
     weekly_minutes = weekly_sessions.aggregate(total=Sum('duration_minutes'))['total'] or 0
     weekly_hours = round(weekly_minutes / 60, 1)
-
+ 
     month_start = timezone.now().date().replace(day=1)
     monthly_sessions = StudySession.objects.filter(user=user, date__gte=month_start)
     monthly_minutes = monthly_sessions.aggregate(total=Sum('duration_minutes'))['total'] or 0
     monthly_hours = round(monthly_minutes / 60, 1)
-
+ 
     recent_sessions = StudySession.objects.filter(user=user).select_related('subject', 'topic')[:5]
-
+ 
     active_goals = Goal.objects.filter(user=user, status='active')
     overdue_goals = [g for g in active_goals if g.is_overdue]
-
+ 
     in_progress_topics = Topic.objects.filter(
         subject__user=user, status='in_progress'
     ).select_related('subject')[:6]
-
+ 
     streak = calculate_streak(user)
-    chart_data = get_weekly_chart_data(user)
+    chart_data = get_weekly_chart_data(user) or {"labels": [], "data": []}
     profile, _ = UserProfile.objects.get_or_create(user=user)
-
+ 
     context = {
         'subjects': subjects,
         'total_subjects': total_subjects,
@@ -121,12 +127,12 @@ def dashboard(request):
         'overdue_goals': overdue_goals,
         'in_progress_topics': in_progress_topics,
         'streak': streak,
-        'chart_data': json.dumps(chart_data),
+        'chart_data': json.dumps(chart_data if chart_data else {"labels": [], "data": []}),
         'profile': profile,
     }
     return render(request, 'tracker/dashboard.html', context)
-
-
+ 
+ 
 def calculate_streak(user):
     today = timezone.now().date()
     streak = 0
@@ -139,8 +145,8 @@ def calculate_streak(user):
         else:
             break
     return streak
-
-
+ 
+ 
 def get_weekly_chart_data(user):
     days = []
     values = []
@@ -153,15 +159,15 @@ def get_weekly_chart_data(user):
         days.append(day.strftime('%a'))
         values.append(round(minutes / 60, 1))
     return {'labels': days, 'data': values}
-
-
+ 
+ 
 @login_required
 def subjects_list(request):
     subjects = Subject.objects.filter(user=request.user, is_active=True)
     form = SubjectForm()
     return render(request, 'tracker/subjects.html', {'subjects': subjects, 'form': form})
-
-
+ 
+ 
 @login_required
 def subject_create(request):
     if request.method == 'POST':
@@ -173,18 +179,18 @@ def subject_create(request):
             messages.success(request, f'Subject "{subject.name}" created successfully!')
             return redirect('subject_detail', pk=subject.pk)
     return redirect('subjects_list')
-
-
+ 
+ 
 @login_required
 def subject_detail(request, pk):
     subject = get_object_or_404(Subject, pk=pk, user=request.user)
     topics = subject.topics.all()
     topic_form = TopicForm()
     session_form = StudySessionForm(user=request.user)
-
+ 
     sessions = StudySession.objects.filter(subject=subject)
     total_minutes = sessions.aggregate(total=Sum('duration_minutes'))['total'] or 0
-
+ 
     context = {
         'subject': subject,
         'topics': topics,
@@ -199,8 +205,8 @@ def subject_detail(request, pk):
         }
     }
     return render(request, 'tracker/subject_detail.html', context)
-
-
+ 
+ 
 @login_required
 def subject_edit(request, pk):
     subject = get_object_or_404(Subject, pk=pk, user=request.user)
@@ -213,8 +219,8 @@ def subject_edit(request, pk):
     else:
         form = SubjectForm(instance=subject)
     return render(request, 'tracker/subject_edit.html', {'form': form, 'subject': subject})
-
-
+ 
+ 
 @login_required
 def subject_delete(request, pk):
     subject = get_object_or_404(Subject, pk=pk, user=request.user)
@@ -224,8 +230,8 @@ def subject_delete(request, pk):
         messages.success(request, f'Subject "{subject.name}" deleted.')
         return redirect('subjects_list')
     return render(request, 'tracker/confirm_delete.html', {'object': subject, 'type': 'Subject'})
-
-
+ 
+ 
 @login_required
 def topic_create(request, subject_pk):
     subject = get_object_or_404(Subject, pk=subject_pk, user=request.user)
@@ -239,8 +245,8 @@ def topic_create(request, subject_pk):
             messages.success(request, f'Topic "{topic.name}" added!')
             return redirect('subject_detail', pk=subject_pk)
     return redirect('subject_detail', pk=subject_pk)
-
-
+ 
+ 
 @login_required
 def topic_update_status(request, pk):
     topic = get_object_or_404(Topic, pk=pk, subject__user=request.user)
@@ -257,8 +263,8 @@ def topic_update_status(request, pk):
                 'total': topic.subject.total_topics_count,
             })
     return JsonResponse({'success': False})
-
-
+ 
+ 
 @login_required
 def topic_delete(request, pk):
     topic = get_object_or_404(Topic, pk=pk, subject__user=request.user)
@@ -267,8 +273,8 @@ def topic_delete(request, pk):
         topic.delete()
         messages.success(request, 'Topic deleted.')
     return redirect('subject_detail', pk=subject_pk)
-
-
+ 
+ 
 @login_required
 def study_sessions(request):
     sessions = StudySession.objects.filter(user=request.user).select_related('subject', 'topic')
@@ -281,8 +287,8 @@ def study_sessions(request):
         'total_sessions': sessions.count(),
     }
     return render(request, 'tracker/study_sessions.html', context)
-
-
+ 
+ 
 @login_required
 def session_create(request):
     if request.method == 'POST':
@@ -294,8 +300,8 @@ def session_create(request):
             messages.success(request, f'Study session logged! {session.duration_hours}h recorded.')
             return redirect('study_sessions')
     return redirect('study_sessions')
-
-
+ 
+ 
 @login_required
 def session_delete(request, pk):
     session = get_object_or_404(StudySession, pk=pk, user=request.user)
@@ -303,8 +309,8 @@ def session_delete(request, pk):
         session.delete()
         messages.success(request, 'Session deleted.')
     return redirect('study_sessions')
-
-
+ 
+ 
 @login_required
 def goals_view(request):
     goals = Goal.objects.filter(user=request.user)
@@ -316,8 +322,8 @@ def goals_view(request):
         'form': form,
     }
     return render(request, 'tracker/goals.html', context)
-
-
+ 
+ 
 @login_required
 def goal_create(request):
     if request.method == 'POST':
@@ -329,8 +335,8 @@ def goal_create(request):
             messages.success(request, f'Goal "{goal.title}" created!')
             return redirect('goals')
     return redirect('goals')
-
-
+ 
+ 
 @login_required
 def goal_complete(request, pk):
     goal = get_object_or_404(Goal, pk=pk, user=request.user)
@@ -338,8 +344,8 @@ def goal_complete(request, pk):
     goal.save()
     messages.success(request, f'Goal "{goal.title}" marked as completed! 🎉')
     return redirect('goals')
-
-
+ 
+ 
 @login_required
 def goal_delete(request, pk):
     goal = get_object_or_404(Goal, pk=pk, user=request.user)
@@ -347,8 +353,8 @@ def goal_delete(request, pk):
         goal.delete()
         messages.success(request, 'Goal deleted.')
     return redirect('goals')
-
-
+ 
+ 
 @login_required
 def profile_view(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -369,7 +375,6 @@ def profile_view(request):
         # ── Handle photo UPLOAD (separate mini-form) ──
         if 'avatar_photo' in request.FILES:
             photo = request.FILES['avatar_photo']
-            # Basic validation
             allowed_types = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
             if photo.content_type not in allowed_types:
                 messages.error(request, 'Please upload a JPG, PNG, or WebP image.')
@@ -377,7 +382,6 @@ def profile_view(request):
             if photo.size > 2 * 1024 * 1024:  # 2 MB limit
                 messages.error(request, 'Photo must be under 2MB.')
                 return redirect('profile')
-            # Delete old photo file if exists
             if profile.avatar_photo:
                 import os
                 try:
@@ -417,13 +421,13 @@ def profile_view(request):
         'streak': calculate_streak(request.user),
     }
     return render(request, 'tracker/profile.html', context)
-
-
+ 
+ 
 @login_required
 def analytics(request):
     user = request.user
     subjects = Subject.objects.filter(user=user, is_active=True)
-
+ 
     monthly_data = []
     for i in range(5, -1, -1):
         month_start = (timezone.now().date().replace(day=1) - timedelta(days=30 * i))
@@ -435,14 +439,14 @@ def analytics(request):
             'month': month_start.strftime('%b'),
             'hours': round(minutes / 60, 1)
         })
-
+ 
     topic_stats = {
         'not_started': Topic.objects.filter(subject__user=user, status='not_started').count(),
         'in_progress': Topic.objects.filter(subject__user=user, status='in_progress').count(),
         'completed': Topic.objects.filter(subject__user=user, status='completed').count(),
         'revision': Topic.objects.filter(subject__user=user, status='revision').count(),
     }
-
+ 
     context = {
         'subjects': subjects,
         'monthly_data': json.dumps(monthly_data),
@@ -450,8 +454,8 @@ def analytics(request):
         'streak': calculate_streak(user),
     }
     return render(request, 'tracker/analytics.html', context)
-
-
+ 
+ 
 @login_required
 def timetable(request):
     from .models import TimetableEntry
@@ -470,8 +474,8 @@ def timetable(request):
         'day_names': ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],
     }
     return render(request, 'tracker/timetable.html', context)
-
-
+ 
+ 
 @login_required
 def timetable_create(request):
     from .models import TimetableEntry
@@ -484,8 +488,8 @@ def timetable_create(request):
             entry.save()
             messages.success(request, 'Class added to timetable!')
     return redirect('timetable')
-
-
+ 
+ 
 @login_required
 def timetable_delete(request, pk):
     from .models import TimetableEntry
@@ -494,8 +498,8 @@ def timetable_delete(request, pk):
         entry.delete()
         messages.success(request, 'Entry deleted.')
     return redirect('timetable')
-
-
+ 
+ 
 @login_required
 def topic_notes(request, topic_pk):
     from .models import TopicNote
@@ -511,8 +515,8 @@ def topic_notes(request, topic_pk):
         'profile': profile,
     }
     return render(request, 'tracker/topic_notes.html', context)
-
-
+ 
+ 
 @login_required
 def topic_note_create(request, topic_pk):
     from .models import TopicNote
@@ -527,8 +531,8 @@ def topic_note_create(request, topic_pk):
             note.save()
             messages.success(request, 'Note saved!')
     return redirect('topic_notes', topic_pk=topic_pk)
-
-
+ 
+ 
 @login_required
 def topic_note_delete(request, pk):
     from .models import TopicNote
@@ -538,8 +542,8 @@ def topic_note_delete(request, pk):
         note.delete()
         messages.success(request, 'Note deleted.')
     return redirect('topic_notes', topic_pk=topic_pk)
-
-
+ 
+ 
 @login_required
 def teacher_dashboard(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -561,8 +565,8 @@ def teacher_dashboard(request):
         'completed_topics': completed_topics,
     }
     return render(request, 'tracker/teacher_dashboard.html', context)
-
-
+ 
+ 
 @login_required
 def student_progress(request, student_id):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -585,8 +589,8 @@ def student_progress(request, student_id):
         'overall_progress': overall_progress,
     }
     return render(request, 'tracker/student_progress.html', context)
-
-
+ 
+ 
 @login_required
 def announcements(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -598,7 +602,6 @@ def announcements(request):
             ann = Announcement.objects.create(
                 teacher=request.user, title=title, content=content
             )
-            # Send email to all students
             from django.core.mail import send_mail
             from django.contrib.auth.models import User as AuthUser
             student_emails = list(
@@ -610,7 +613,7 @@ def announcements(request):
                 send_mail(
                     subject=f'📢 New Announcement: {title}',
                     message=f'Your teacher {request.user.get_full_name() or request.user.username} posted:\n\n{content}\n\n— Syllabus Tracker',
-                    from_email=None,  # uses DEFAULT_FROM_EMAIL
+                    from_email=None,
                     recipient_list=student_emails,
                     fail_silently=True,
                 )
@@ -622,8 +625,8 @@ def announcements(request):
         'announcements': all_announcements,
     }
     return render(request, 'tracker/announcements.html', context)
-
-
+ 
+ 
 @login_required
 def announcement_delete(request, pk):
     from .models import Announcement
@@ -632,8 +635,8 @@ def announcement_delete(request, pk):
         ann.delete()
         messages.success(request, 'Announcement deleted.')
     return redirect('announcements')
-
-
+ 
+ 
 @login_required
 def inbox(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -662,8 +665,8 @@ def inbox(request):
         'contacts': contacts,
     }
     return render(request, 'tracker/inbox.html', context)
-
-
+ 
+ 
 @login_required
 def conversation(request, user_id):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -687,8 +690,8 @@ def conversation(request, user_id):
         'messages': msgs,
     }
     return render(request, 'tracker/conversation.html', context)
-
-
+ 
+ 
 @login_required
 def leaderboard(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -713,10 +716,10 @@ def leaderboard(request):
         'leaderboard': leaderboard_data,
     }
     return render(request, 'tracker/leaderboard.html', context)
-
-
+ 
+ 
 # ─── SUBJECT REVIEW VIEWS ───
-
+ 
 @login_required
 def subject_review(request, subject_id):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -740,10 +743,10 @@ def subject_review(request, subject_id):
         'existing': existing,
         'reviews': reviews,
     })
-
-
+ 
+ 
 # ─── FEEDBACK / PRINCIPAL VIEWS ───
-
+ 
 @login_required
 def feedback_submit(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -770,8 +773,8 @@ def feedback_submit(request):
         'profile': profile,
         'my_feedbacks': my_feedbacks,
     })
-
-
+ 
+ 
 @login_required
 def principal_dashboard(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -779,14 +782,14 @@ def principal_dashboard(request):
         return redirect('dashboard')
     from .models import Feedback
     from django.contrib.auth.models import User as AuthUser
-
+ 
     feedbacks = Feedback.objects.all()
-
+ 
     search = request.GET.get('search', '')
     status_filter = request.GET.get('status', '')
     category_filter = request.GET.get('category', '')
     priority_filter = request.GET.get('priority', '')
-
+ 
     if search:
         feedbacks = feedbacks.filter(title__icontains=search)
     if status_filter:
@@ -795,16 +798,36 @@ def principal_dashboard(request):
         feedbacks = feedbacks.filter(category=category_filter)
     if priority_filter:
         feedbacks = feedbacks.filter(priority=priority_filter)
-
+ 
     all_feedbacks = Feedback.objects.all()
     pending = all_feedbacks.filter(status='pending').count()
     resolved = all_feedbacks.filter(status='resolved').count()
     urgent = all_feedbacks.filter(priority='urgent').count()
     total = all_feedbacks.count()
-
+ 
     students = AuthUser.objects.filter(profile__role='student')
     teachers = AuthUser.objects.filter(profile__role='teacher')
+    
+    now = datetime.now()
+    current_time = now.time()
+    current_day = now.weekday()
 
+    timetable = TimetableEntry.objects.all()
+    live_classes = []
+
+    for t in timetable:
+        if t.day == current_day and t.start_time <= current_time <= t.end_time:
+            status = "Ongoing"
+        else:
+            status = "No class"
+
+        live_classes.append({
+            'class': t.user.username,
+            'subject': t.subject.name,
+            'teacher': t.user.username,
+            'status': status
+        })
+ 
     return render(request, 'tracker/principal_dashboard.html', {
         'profile': profile,
         'feedbacks': feedbacks,
@@ -818,9 +841,11 @@ def principal_dashboard(request):
         'status_filter': status_filter,
         'category_filter': category_filter,
         'priority_filter': priority_filter,
+
+         'live_classes': live_classes,
     })
-
-
+ 
+ 
 @login_required
 def feedback_respond(request, pk):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -836,9 +861,10 @@ def feedback_respond(request, pk):
         feedback.save()
         messages.success(request, 'Response saved!')
     return redirect('principal_dashboard')
-
+ 
+ 
 # ─── RESOURCE LIBRARY VIEWS ───
-
+ 
 @login_required
 def resource_library(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -854,8 +880,8 @@ def resource_library(request):
         'subjects': subjects,
     }
     return render(request, 'tracker/resource_library.html', context)
-
-
+ 
+ 
 @login_required
 def resource_create(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -885,8 +911,8 @@ def resource_create(request):
         messages.success(request, f'Resource "{title}" uploaded!')
         return redirect('resource_library')
     return redirect('resource_library')
-
-
+ 
+ 
 @login_required
 def resource_delete(request, pk):
     from .models import Resource
@@ -895,20 +921,20 @@ def resource_delete(request, pk):
         resource.delete()
         messages.success(request, 'Resource deleted.')
     return redirect('resource_library')
-
-
+ 
+ 
 # ─── PRINCIPAL MONITOR VIEWS ───
-
+ 
 @login_required
 def principal_monitor(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
     if profile.role != 'principal':
         return redirect('dashboard')
     from django.contrib.auth.models import User as AuthUser
-
+ 
     students = AuthUser.objects.filter(profile__role='student')
     teachers = AuthUser.objects.filter(profile__role='teacher')
-
+ 
     student_data = []
     for s in students:
         total_topics = Topic.objects.filter(subject__user=s).count()
@@ -927,7 +953,7 @@ def principal_monitor(request):
             'total_sessions': sessions,
             'total_hours': round(total_minutes / 60, 1),
         })
-
+ 
     teacher_data = []
     for t in teachers:
         total_subjects = Subject.objects.filter(user=t, is_active=True).count()
@@ -942,7 +968,7 @@ def principal_monitor(request):
             'total_announcements': total_announcements,
             'total_resources': total_resources,
         })
-
+ 
     context = {
         'profile': profile,
         'student_data': student_data,
@@ -951,3 +977,274 @@ def principal_monitor(request):
         'total_teachers': teachers.count(),
     }
     return render(request, 'tracker/principal_monitor.html', context)
+
+# ─── STUDY GROUPS ───
+
+@login_required
+def study_groups(request):
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    from .models import StudyGroup
+    if profile.role == 'teacher':
+        groups = StudyGroup.objects.filter(teacher=request.user)
+    else:
+        groups = StudyGroup.objects.filter(members=request.user)
+    return render(request, 'tracker/study_groups.html', {
+        'profile': profile,
+        'groups': groups,
+    })
+
+
+@login_required
+def study_group_create(request):
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    if profile.role != 'teacher':
+        return redirect('study_groups')
+    from .models import StudyGroup
+    if request.method == 'POST':
+        name = request.POST.get('name')
+        description = request.POST.get('description', '')
+        color = request.POST.get('color', '#6366f1')
+        subject_id = request.POST.get('subject')
+        subject = Subject.objects.filter(pk=subject_id).first() if subject_id else None
+        group = StudyGroup.objects.create(
+            name=name,
+            description=description,
+            avatar_color=color,
+            subject=subject,
+            teacher=request.user,
+        )
+        group.members.add(request.user)
+        messages.success(request, f'Group "{name}" created! Invite code: {group.invite_code}')
+        return redirect('study_group_detail', pk=group.pk)
+    return redirect('study_groups')
+
+
+@login_required
+def study_group_detail(request, pk):
+    from .models import StudyGroup, GroupMessage
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    group = get_object_or_404(StudyGroup, pk=pk)
+    if request.user not in group.members.all() and group.teacher != request.user:
+        return redirect('study_groups')
+    chat_messages = group.messages.filter(message_type='chat').select_related('sender')
+    doubts = group.messages.filter(message_type='doubt').select_related('sender')
+    files = group.messages.filter(message_type='file').select_related('sender')
+    context = {
+        'profile': profile,
+        'group': group,
+        'chat_messages': chat_messages,
+        'doubts': doubts,
+        'files': files,
+        'members': group.members.all().select_related('profile'),
+    }
+    return render(request, 'tracker/study_group_detail.html', context)
+
+
+@login_required
+def study_group_send(request, pk):
+    from .models import StudyGroup, GroupMessage
+    group = get_object_or_404(StudyGroup, pk=pk)
+    if request.user not in group.members.all():
+        return redirect('study_groups')
+    if request.method == 'POST':
+        content = request.POST.get('content', '')
+        msg_type = request.POST.get('message_type', 'chat')
+        msg = GroupMessage(
+            group=group,
+            sender=request.user,
+            content=content,
+            message_type=msg_type,
+        )
+        if 'file' in request.FILES:
+            f = request.FILES['file']
+            msg.file = f
+            msg.file_name = f.name
+        msg.save()
+    return redirect('study_group_detail', pk=pk)
+
+
+@login_required
+def study_group_join(request):
+    from .models import StudyGroup
+    if request.method == 'POST':
+        code = request.POST.get('invite_code', '').strip().upper()
+        group = StudyGroup.objects.filter(invite_code=code).first()
+        if group:
+            group.members.add(request.user)
+            messages.success(request, f'Joined group "{group.name}"!')
+            return redirect('study_group_detail', pk=group.pk)
+        else:
+            messages.error(request, 'Invalid invite code.')
+    return redirect('study_groups')
+
+
+@login_required
+def study_group_edit(request, pk):
+    from .models import StudyGroup
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    group = get_object_or_404(StudyGroup, pk=pk, teacher=request.user)
+    if request.method == 'POST':
+        group.name = request.POST.get('name', group.name)
+        group.description = request.POST.get('description', group.description)
+        group.avatar_color = request.POST.get('color', group.avatar_color)
+        subject_id = request.POST.get('subject')
+        if subject_id:
+            group.subject = Subject.objects.filter(pk=subject_id).first()
+        group.save()
+        messages.success(request, 'Group updated!')
+        return redirect('study_group_detail', pk=pk)
+    return render(request, 'tracker/study_group_edit.html', {
+        'profile': profile,
+        'group': group,
+        'subjects': Subject.objects.filter(user=request.user, is_active=True),
+    })
+
+
+@login_required
+def study_group_add_member(request, pk):
+    from .models import StudyGroup
+    from django.contrib.auth.models import User as AuthUser
+    group = get_object_or_404(StudyGroup, pk=pk, teacher=request.user)
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        user = AuthUser.objects.filter(username=username).first()
+        if user:
+            group.members.add(user)
+            messages.success(request, f'{username} added to group!')
+        else:
+            messages.error(request, f'User "{username}" not found.')
+    return redirect('study_group_detail', pk=pk)
+
+
+@login_required
+def study_group_resolve_doubt(request, pk, msg_pk):
+    from .models import StudyGroup, GroupMessage
+    group = get_object_or_404(StudyGroup, pk=pk, teacher=request.user)
+    msg = get_object_or_404(GroupMessage, pk=msg_pk, group=group)
+    msg.is_doubt_resolved = True
+    msg.save()
+    messages.success(request, 'Doubt marked as resolved!')
+    return redirect('study_group_detail', pk=pk)
+
+
+@login_required
+def study_group_delete(request, pk):
+    from .models import StudyGroup
+    group = get_object_or_404(StudyGroup, pk=pk, teacher=request.user)
+    if request.method == 'POST':
+        group.delete()
+        messages.success(request, 'Group deleted.')
+        return redirect('study_groups')
+    return redirect('study_group_detail', pk=pk)
+
+# ─── TO-DO LIST ───
+
+@login_required
+def todo_list(request):
+    from .models import TodoItem
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    today = timezone.now().date()
+    todos = TodoItem.objects.filter(user=request.user, date=today)
+    subjects = Subject.objects.filter(user=request.user, is_active=True)
+    context = {
+        'profile': profile,
+        'todos': todos,
+        'subjects': subjects,
+        'today': today,
+        'pending_count': todos.filter(is_completed=False).count(),
+        'completed_count': todos.filter(is_completed=True).count(),
+    }
+    return render(request, 'tracker/todo.html', context)
+
+
+@login_required
+def todo_create(request):
+    from .models import TodoItem
+    if request.method == 'POST':
+        title = request.POST.get('title')
+        priority = request.POST.get('priority', 'medium')
+        due_time = request.POST.get('due_time') or None
+        subject_id = request.POST.get('subject')
+        subject = Subject.objects.filter(pk=subject_id).first() if subject_id else None
+        if title:
+            TodoItem.objects.create(
+                user=request.user,
+                title=title,
+                priority=priority,
+                due_time=due_time,
+                subject=subject,
+                date=timezone.now().date(),
+            )
+            messages.success(request, 'Task added!')
+    return redirect('todo_list')
+
+
+@login_required
+def todo_toggle(request, pk):
+    from .models import TodoItem
+    todo = get_object_or_404(TodoItem, pk=pk, user=request.user)
+    if request.method == 'POST':
+        todo.is_completed = not todo.is_completed
+        todo.save()
+        return JsonResponse({'success': True, 'completed': todo.is_completed})
+    return JsonResponse({'success': False})
+
+
+@login_required
+def todo_delete(request, pk):
+    from .models import TodoItem
+    todo = get_object_or_404(TodoItem, pk=pk, user=request.user)
+    if request.method == 'POST':
+        todo.delete()
+        messages.success(request, 'Task deleted.')
+    return redirect('todo_list')
+
+    # ─── ACCOUNT SECURITY ───
+
+@login_required
+def account_security(request):
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    return render(request, 'tracker/account_security.html', {'profile': profile})
+
+
+@login_required
+def change_password(request):
+    from django.contrib.auth import update_session_auth_hash
+    if request.method == 'POST':
+        current_password = request.POST.get('current_password')
+        new_password = request.POST.get('new_password')
+        confirm_password = request.POST.get('confirm_password')
+
+        if not request.user.check_password(current_password):
+            messages.error(request, 'Current password is incorrect.')
+            return redirect('account_security')
+
+        if len(new_password) < 8:
+            messages.error(request, 'New password must be at least 8 characters.')
+            return redirect('account_security')
+
+        if new_password != confirm_password:
+            messages.error(request, 'New passwords do not match.')
+            return redirect('account_security')
+
+        request.user.set_password(new_password)
+        request.user.save()
+        update_session_auth_hash(request, request.user)
+        messages.success(request, '✅ Password changed successfully!')
+        return redirect('account_security')
+    return redirect('account_security')
+
+
+@login_required
+def delete_account(request):
+    if request.method == 'POST':
+        password = request.POST.get('password')
+        if not request.user.check_password(password):
+            messages.error(request, 'Incorrect password. Account not deleted.')
+            return redirect('account_security')
+        user = request.user
+        logout(request)
+        user.delete()
+        messages.success(request, 'Your account has been deleted.')
+        return redirect('landing')
+    return redirect('account_security')

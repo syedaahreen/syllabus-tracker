@@ -1,0 +1,136 @@
+{% extends 'tracker/base.html' %}
+{% block title %}Study Groups — Syllabus Tracker{% endblock %}
+{% block page_title %}Study Groups{% endblock %}
+{% block page_subtitle %}{% if profile.role == 'teacher' %}Create and manage your study groups{% else %}Your study groups{% endif %}{% endblock %}
+
+{% block top_actions %}
+{% if profile.role == 'teacher' %}
+<button data-modal="createGroupModal" class="btn btn-primary">+ New Group</button>
+{% else %}
+<button data-modal="joinGroupModal" class="btn btn-primary">🔗 Join Group</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+{% if groups %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;">
+  {% for group in groups %}
+  <a href="{% url 'study_group_detail' group.pk %}" style="text-decoration:none;">
+    <div style="
+      background:var(--bg-card);border:1px solid var(--border);
+      border-radius:16px;padding:24px;
+      transition:all 0.2s ease;cursor:pointer;
+      border-left:4px solid {{ group.avatar_color }};">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+        <div style="
+          width:48px;height:48px;border-radius:12px;flex-shrink:0;
+          background:{{ group.avatar_color }};
+          display:flex;align-items:center;justify-content:center;
+          font-size:1.4rem;font-weight:800;color:white;">
+          {{ group.name|first|upper }}
+        </div>
+        <div>
+          <div style="font-size:1rem;font-weight:700;color:var(--text-primary);">{{ group.name }}</div>
+          <div style="font-size:0.75rem;color:var(--text-muted);">by {{ group.teacher.get_full_name|default:group.teacher.username }}</div>
+        </div>
+      </div>
+      {% if group.description %}
+      <div style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:14px;line-height:1.5;">{{ group.description|truncatechars:80 }}</div>
+      {% endif %}
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="display:flex;gap:12px;">
+          <span style="font-size:0.75rem;color:var(--text-muted);">👥 {{ group.member_count }} members</span>
+          <span style="font-size:0.75rem;color:var(--text-muted);">💬 {{ group.messages.count }} messages</span>
+        </div>
+        {% if profile.role == 'teacher' and group.teacher == request.user %}
+        <span style="font-size:0.7rem;padding:3px 8px;border-radius:20px;background:rgba(99,102,241,0.15);color:#6366f1;font-weight:600;">Code: {{ group.invite_code }}</span>
+        {% endif %}
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div style="text-align:center;padding:60px 20px;">
+  <div style="font-size:3rem;margin-bottom:16px;">👥</div>
+  <div style="font-size:1.2rem;font-weight:700;color:var(--text-primary);margin-bottom:8px;">No study groups yet</div>
+  <div style="color:var(--text-muted);margin-bottom:24px;">
+    {% if profile.role == 'teacher' %}Create your first study group to get started!
+    {% else %}Join a group using an invite code from your teacher!{% endif %}
+  </div>
+  {% if profile.role == 'teacher' %}
+  <button data-modal="createGroupModal" class="btn btn-primary">+ Create Group</button>
+  {% else %}
+  <button data-modal="joinGroupModal" class="btn btn-primary">🔗 Join Group</button>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- Create Group Modal (Teacher) -->
+{% if profile.role == 'teacher' %}
+<div class="modal-overlay" id="createGroupModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">👥 Create Study Group</div>
+      <button class="modal-close" data-modal-close="createGroupModal">✕</button>
+    </div>
+    <form method="POST" action="{% url 'study_group_create' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Group Name *</label>
+        <input type="text" name="name" class="form-input" placeholder="e.g. Math Doubt Solvers" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-input" rows="3" placeholder="What is this group about?"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Subject (optional)</label>
+        <select name="subject" class="form-input">
+          <option value="">— No subject —</option>
+          {% for subject in request.user.subjects.all %}
+          <option value="{{ subject.pk }}">{{ subject.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Group Color</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="color" name="color" value="#6366f1" style="width:40px;height:40px;border-radius:8px;border:none;cursor:pointer;">
+            <span style="font-size:0.8rem;color:var(--text-muted);">Pick color</span>
+          </label>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary w-full">Create Group 🚀</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<!-- Join Group Modal (Student) -->
+{% if profile.role == 'student' %}
+<div class="modal-overlay" id="joinGroupModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🔗 Join Study Group</div>
+      <button class="modal-close" data-modal-close="joinGroupModal">✕</button>
+    </div>
+    <form method="POST" action="{% url 'study_group_join' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Invite Code *</label>
+        <input type="text" name="invite_code" class="form-input"
+          placeholder="Enter 8-character code e.g. AB12CD34"
+          style="text-transform:uppercase;letter-spacing:0.1em;font-size:1.1rem;text-align:center;"
+          maxlength="8" required>
+      </div>
+      <button type="submit" class="btn btn-primary w-full">Join Group →</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
