@@ -198,10 +198,8 @@ def subject_detail(request, pk):
         'session_form': session_form,
         'total_study_hours': round(total_minutes / 60, 1),
         'status_counts': {
-            'not_started': topics.filter(status='not_started').count(),
-            'in_progress': topics.filter(status='in_progress').count(),
             'completed': topics.filter(status='completed').count(),
-            'revision': topics.filter(status='revision').count(),
+            'pending': topics.filter(status='not_started').count(),
         }
     }
     return render(request, 'tracker/subject_detail.html', context)
@@ -250,18 +248,28 @@ def topic_create(request, subject_pk):
 @login_required
 def topic_update_status(request, pk):
     topic = get_object_or_404(Topic, pk=pk, subject__user=request.user)
+
     if request.method == 'POST':
         data = json.loads(request.body)
         new_status = data.get('status')
+
         if new_status in dict(Topic.STATUS_CHOICES):
             topic.status = new_status
             topic.save()
+
+            subject = topic.subject
+            total = subject.topics.count()
+            completed = subject.topics.filter(status='completed').count()
+            progress = round((completed / total * 100) if total > 0 else 0)
+
             return JsonResponse({
                 'success': True,
-                'progress': topic.subject.progress_percentage,
-                'completed': topic.subject.completed_topics,
-                'total': topic.subject.total_topics_count,
+                'progress': progress,
+                'completed': completed,
+                'total': total,
+                'status': new_status
             })
+
     return JsonResponse({'success': False})
  
  
@@ -440,12 +448,10 @@ def analytics(request):
             'hours': round(minutes / 60, 1)
         })
  
-    topic_stats = {
-        'not_started': Topic.objects.filter(subject__user=user, status='not_started').count(),
-        'in_progress': Topic.objects.filter(subject__user=user, status='in_progress').count(),
-        'completed': Topic.objects.filter(subject__user=user, status='completed').count(),
-        'revision': Topic.objects.filter(subject__user=user, status='revision').count(),
-    }
+        topic_stats = {
+           'not_started': Topic.objects.filter(subject__user=user, status='not_started').count(),
+            'completed': Topic.objects.filter(subject__user=user, status='completed').count(),
+          }
  
     context = {
         'subjects': subjects,
@@ -1182,13 +1188,13 @@ def todo_create(request):
 @login_required
 def todo_toggle(request, pk):
     from .models import TodoItem
+    from django.views.decorators.csrf import csrf_exempt
     todo = get_object_or_404(TodoItem, pk=pk, user=request.user)
     if request.method == 'POST':
         todo.is_completed = not todo.is_completed
         todo.save()
         return JsonResponse({'success': True, 'completed': todo.is_completed})
     return JsonResponse({'success': False})
-
 
 @login_required
 def todo_delete(request, pk):

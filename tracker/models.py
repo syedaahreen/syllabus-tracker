@@ -123,11 +123,9 @@ class Subject(models.Model):
  
 class Topic(models.Model):
     STATUS_CHOICES = [
-        ('not_started', 'Not Started'),
-        ('in_progress', 'In Progress'),
-        ('completed', 'Completed'),
-        ('revision', 'Needs Revision'),
-    ]
+    ('not_started', 'Pending'),
+    ('completed', 'Done'),
+   ]
  
     PRIORITY_CHOICES = [
         ('low', 'Low'),
