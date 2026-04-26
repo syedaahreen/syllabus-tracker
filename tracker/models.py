@@ -76,20 +76,19 @@ class Subject(models.Model):
  
     @property
     def completed_topics(self):
-        return self.topics.filter(status='completed').count()
- 
+       return TopicCompletion.objects.filter(topic__subject=self).count()
+
     @property
     def in_progress_topics(self):
-        return self.topics.filter(status='in_progress').count()
- 
+     return 0  # no status anymore
+
     @property
     def progress_percentage(self):
-        total = self.topics.count()
-        if total == 0:
-            return 0
-        completed = self.topics.filter(status='completed').count()
-        return round((completed / total) * 100)
- 
+      total = self.topics.count()
+      if total == 0:
+        return 0
+      completed = TopicCompletion.objects.filter(topic__subject=self).count()
+      return round((completed / total) * 100)
     @property
     def total_topics_count(self):
         return self.topics.count()
@@ -121,54 +120,30 @@ class Subject(models.Model):
         return round(sum(r.rating for r in reviews) / reviews.count(), 1)
  
  
+from django.db import models
 class Topic(models.Model):
-    STATUS_CHOICES = [
-    ('not_started', 'Pending'),
-    ('completed', 'Done'),
-   ]
- 
-    PRIORITY_CHOICES = [
-        ('low', 'Low'),
-        ('medium', 'Medium'),
-        ('high', 'High'),
-    ]
- 
-    subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='topics')
-    name = models.CharField(max_length=300)
-    description = models.TextField(blank=True)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='not_started')
-    priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default='medium')
-    estimated_hours = models.DecimalField(max_digits=4, decimal_places=1, default=1.0)
-    actual_hours = models.DecimalField(max_digits=4, decimal_places=1, default=0.0)
-    notes = models.TextField(blank=True)
+    name = models.CharField(max_length=255)
+    subject = models.ForeignKey('Subject', on_delete=models.CASCADE, related_name='topics')
     order = models.PositiveIntegerField(default=0)
-    completed_at = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
- 
-    class Meta:
-        ordering = ['order', 'created_at']
- 
+
     def __str__(self):
         return self.name
- 
-    def save(self, *args, **kwargs):
-        if self.status == 'completed' and not self.completed_at:
-            self.completed_at = timezone.now()
-        elif self.status != 'completed':
-            self.completed_at = None
-        super().save(*args, **kwargs)
+
+    def is_completed_by(self, user):
+        return self.completions.filter(student=user).exists()
+    def __str__(self):
+        return self.name
  
  
 class StudySession(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='study_sessions')
-    subject = models.ForeignKey(Subject, on_delete=models.SET_NULL, null=True, related_name='sessions')
+    subject = models.ForeignKey(Subject, on_delete=models.SET_NULL, null=True, blank=True, related_name='sessions')
     topic = models.ForeignKey(Topic, on_delete=models.SET_NULL, null=True, blank=True, related_name='sessions')
     duration_minutes = models.PositiveIntegerField(default=0)
     notes = models.TextField(blank=True)
+    session_type = models.CharField(max_length=20, default='manual')
     date = models.DateField(default=timezone.now)
     created_at = models.DateTimeField(auto_now_add=True)
- 
     class Meta:
         ordering = ['-date', '-created_at']
  
@@ -216,7 +191,7 @@ class TimetableEntry(models.Model):
         (6, 'Sunday'),
     ]
  
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='timetable')
+    teacher = models.ForeignKey(User, on_delete=models.CASCADE, related_name='timetables')
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='timetable')
     day = models.IntegerField(choices=DAY_CHOICES)
     start_time = models.TimeField()
@@ -410,26 +385,11 @@ class GroupMessage(models.Model):
     def is_pdf(self):
         if self.file:
             return self.file.name.lower().endswith('.pdf')
-        return False
-
-
-class TodoItem(models.Model):
-    PRIORITY_CHOICES = [
-        ('low', 'Low'),
-        ('medium', 'Medium'),
-        ('high', 'High'),
-    ]
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='todos')
-    title = models.CharField(max_length=300)
-    subject = models.ForeignKey(Subject, on_delete=models.SET_NULL, null=True, blank=True, related_name='todos')
-    priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default='medium')
-    due_time = models.TimeField(null=True, blank=True)
-    is_completed = models.BooleanField(default=False)
-    date = models.DateField(default=timezone.now)
-    created_at = models.DateTimeField(auto_now_add=True)
+    
+class TopicCompletion(models.Model):
+    student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='completions')
+    topic = models.ForeignKey(Topic, on_delete=models.CASCADE, related_name='completions')
+    completed_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['is_completed', 'priority', 'due_time']
-
-    def __str__(self):
-        return self.title
+        unique_together = ['student', 'topic']

@@ -1,35 +1,57 @@
 {% extends 'tracker/base.html' %}
 {% block title %}Subjects - Syllabus Tracker{% endblock %}
-{% block page_title %}Subject Library{% endblock %}
-{% block page_subtitle %}A clearer structure for every course, target date, and topic stream.{% endblock %}
+{% block page_title %}Learning Hub{% endblock %}
+{% block page_subtitle %}Track. Focus. Finish{% endblock %}
 
 {% block top_actions %}
+{% if profile.role == 'teacher' %}
 <button data-modal="addSubjectModal" class="btn btn-primary" type="button">New subject</button>
+{% endif %}
 {% endblock %}
 
 {% block content %}
 {% if subjects %}
 <div class="subjects-grid">
   {% for subject in subjects %}
-  <div class="subject-card" onclick="window.location='{% url 'subject_detail' subject.pk %}'">
+    <div class="subject-card"
+     style="--glow-color: {{ subject.color }};"
+     onclick='window.location.href="{% url "subject_detail" subject.pk %}"'>
     <div class="subject-card-header">
       <div class="subject-icon" style="background:{{ subject.color }}22;color:{{ subject.color }};">{{ forloop.counter }}</div>
       <div class="subject-meta">
         <div class="subject-name">{{ subject.name }}</div>
         {% if subject.code %}<div class="subject-code">{{ subject.code }}</div>{% endif %}
       </div>
-      <div class="flex gap-8">
-        <a href="{% url 'subject_edit' subject.pk %}" onclick="event.stopPropagation();" class="btn btn-ghost btn-icon">Ed</a>
-        <a href="{% url 'subject_delete' subject.pk %}" onclick="event.stopPropagation();" class="btn btn-ghost btn-icon">Del</a>
-      </div>
+<div class="flex gap-8 items-center">
+
+  <!-- 📘 Notes button (for everyone) -->
+<a href="{% url 'subject_notes' subject.pk %}"
+   class="notes-btn">
+   📘 <span></span>
+</a>
+  {% if profile.role == 'teacher' %}
+    <a href="{% url 'subject_edit' subject.pk %}"
+       onclick="event.stopPropagation();"
+       class="btn btn-ghost btn-icon">✏️</a>
+
+    <a href="{% url 'subject_delete' subject.pk %}"
+       onclick="event.stopPropagation();"
+       class="btn btn-ghost btn-icon">🗑️</a>
+  {% endif %}
+
+</div>
     </div>
     <div class="subject-card-body">
       <div class="subject-progress-row">
-        <span class="font-bold" style="color:{{ subject.color }};">{{ subject.progress_percentage }}%</span>
+  
         <span class="text-sm">{{ subject.completed_topics }}/{{ subject.total_topics_count }} topics</span>
       </div>
       <div class="progress-bar-wrap">
-        <div class="progress-bar-fill" style="width:{{ subject.progress_percentage }}%;--fill-color:{{ subject.color }};--fill-color-light:{{ subject.color }};"></div>
+        <div class="subject-progress-fill"
+     data-width="{{ subject.progress_percentage }}"
+     style="width:0%;
+            --fill-color:{{ subject.color }};">
+</div>
       </div>
       <div class="subject-tags">
         <span class="tag tag-completed">{{ subject.completed_topics }} done</span>
@@ -48,11 +70,13 @@
     <div class="empty-state-icon">Plan</div>
     <h3>No subjects yet</h3>
     <p>Add your first subject to start structuring the rest of the platform around it.</p>
-    <button data-modal="addSubjectModal" class="btn btn-primary" type="button">Create first subject</button>
+    {% if profile.role == 'teacher' %}
+<button data-modal="addSubjectModal" class="btn btn-primary" type="button">Create first subject</button>
+{% endif %}
   </div>
 </div>
 {% endif %}
-
+{% if profile.role == 'teacher' %}
 <div class="modal-overlay" id="addSubjectModal">
   <div class="modal">
     <div class="modal-header">
@@ -95,4 +119,51 @@
     </form>
   </div>
 </div>
+{% endif %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  // Progress bar animation
+  const bars = document.querySelectorAll(".subject-progress-fill");
+
+  bars.forEach((bar, index) => {
+    const target = bar.getAttribute("data-width");
+
+    setTimeout(() => {
+      bar.style.width = target + "%";
+    }, index * 150);
+  });
+
+  // 🔥 Percentage counter animation
+  const counters = document.querySelectorAll(".progress-text");
+
+  counters.forEach(counter => {
+    const target = +counter.getAttribute("data-target");
+    let count = 0;
+
+    const updateCounter = () => {
+      const increment = target / 60;
+
+      if (count < target) {
+        count += increment;
+        counter.innerText = Math.ceil(count) + "%";
+        requestAnimationFrame(updateCounter);
+      } else {
+        counter.innerText = target + "%";
+      }
+    };
+
+    updateCounter();
+  });
+});
+</script>
+<script>
+// 🔥 Card entrance animation
+const cards = document.querySelectorAll(".subject-card");
+
+cards.forEach((card, index) => {
+  setTimeout(() => {
+    card.classList.add("show");
+  }, index * 120);
+});
+</script>
 {% endblock %}

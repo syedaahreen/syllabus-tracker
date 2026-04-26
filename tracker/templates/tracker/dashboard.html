@@ -1,405 +1,527 @@
 {% extends 'tracker/base.html' %}
 
 {% block title %}Dashboard - Syllabus Tracker{% endblock %}
-{% block page_title %}Command Center{% endblock %}
-{% block page_subtitle %}A calmer view of your subjects, progress, and study rhythm.{% endblock %}
+{% block page_title %}
+<span id="greetingText">Focus Workspace</span>
+{% endblock %}
+{% block page_subtitle %}Build consistency. Track progress. Stay in control {% endblock %}
 
 {% block top_actions %}
-<div class="streak-badge">{{ streak }} day streak</div>
-<a href="{% url 'subjects_list' %}" class="btn btn-primary">Add subject</a>
+<!-- 🔥 STREAK -->
+<div class="streak-badge" id="streakCount">
+    🔥 0 day streak
+</div>
+{% if profile.role == 'teacher' %}
+<button data-modal="addSubjectModal" class="btn btn-primary">Add subject</button>
+{% endif %}
 {% endblock %}
 
 {% block content %}
-<div class="stats-grid">
-  <div class="stat-card">
-    <div class="stat-icon" style="background:rgba(255,184,77,0.16);color:#ffb84d;">Plan</div>
-    <div>
-      <div class="stat-value">{{ total_subjects }}</div>
-      <div class="stat-label">Active subjects</div>
-      <div class="stat-change">{{ total_topics }} total topics</div>
-    </div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-icon" style="background:rgba(34,197,94,0.16);color:#22c55e;">Done</div>
-    <div>
-      <div class="stat-value">{{ completed_topics }}</div>
-      <div class="stat-label">Completed</div>
-      <div class="stat-change positive">{{ overall_progress }}% syllabus covered</div>
-    </div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-icon" style="background:rgba(56,189,248,0.16);color:#38bdf8;">Time</div>
-    <div>
-      <div class="stat-value">{{ weekly_hours }}h</div>
-      <div class="stat-label">This week</div>
-      <div class="stat-change">{{ monthly_hours }}h this month</div>
-    </div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-icon" style="background:rgba(129,140,248,0.16);color:#818cf8;">Goal</div>
-    <div>
-      <div class="stat-value">{{ active_goals.count }}</div>
-      <div class="stat-label">Open goals</div>
-      <div class="stat-change {% if overdue_goals %}text-danger{% else %}positive{% endif %}">
-        {% if overdue_goals %}{{ overdue_goals|length }} need attention{% else %}Everything on track{% endif %}
-      </div>
-    </div>
+
+<style>
+/* ── STUDENT DASHBOARD ONLY ── */
+.focus-center {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  padding: 24px 28px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ── FIX: button should NOT stretch full width ── */
+.focus-center .btn {
+  align-self: flex-start;
+}
+.progress-rings-card {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  padding: 24px 28px;
+  margin-bottom: 20px;
+}
+
+.rings-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.ring-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.ring-name {
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  max-width: 80px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ring-stats {
+  font-size: 11px;
+  opacity: 0.45;
+}
+.today-progress {
+  font-size: 14px;
+  opacity: 0.65;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot { opacity: 0.4; }
+
+.heatmap {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  padding: 24px 28px;
+  margin-bottom: 20px;
+}
+
+.heatmap-title,
+.feed-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.5;
+  margin-bottom: 14px;
+}
+
+.heatmap-grid {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.heat-cell {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.06);
+  transition: background 0.2s;
+}
+
+.heat-cell.active-1 { background: rgba(236,72,153,0.35); }
+.heat-cell.active-2 { background: rgba(236,72,153,0.60); }
+.heat-cell.active-3 { background: rgba(236,72,153,0.90); }
+
+.session-feed {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  padding: 24px 28px;
+}
+
+.session-empty {
+  opacity: 0.45;
+  font-size: 14px;
+  padding: 12px 0;
+}
+
+.session-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  font-size: 14px;
+}
+
+.session-item:last-child { border-bottom: none; }
+
+.session-time {
+  opacity: 0.5;
+  font-size: 13px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in { animation: fadeIn 0.3s ease forwards; }
+
+/* ── FIX: Pomodoro modal not cut off ── */
+#pomodoroModal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.6);
+}
+
+#pomodoroModal.active {
+  display: flex;
+}
+
+#pomodoroModal .modal {
+  position: relative;
+  z-index: 10000;
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+}
+</style>
+ 
+
+<!-- 🚀 POMODORO BUTTON -->
+<div class="focus-center focus-box">
+
+  <button data-modal="pomodoroModal" class="btn btn-primary">
+    Start Focus Session
+  </button>
+
+  <div class="today-progress">
+    <span id="todaySessions">0</span> <span id="sessionWord">sessions</span> today
+    <span class="dot">•</span>
+    <span id="todayMinutes">0</span> mins focused
   </div>
 </div>
 
-<div class="dashboard-grid">
-  <div class="flex flex-col gap-20">
-    <div class="card">
-      <div class="card-header">
-        <div>
-          <div class="eyebrow">Progress overview</div>
-          <div class="card-title">Your syllabus map</div>
-          <div class="card-subtitle">See how far you have moved across every active subject.</div>
-        </div>
-        <span class="badge badge-info">{{ overall_progress }}%</span>
-      </div>
-      <div class="hero-progress">
-        <div class="hero-progress-row">
-          <span class="text-sm">{{ completed_topics }} topics complete</span>
-          <span class="text-sm">{{ total_topics }} total</span>
-        </div>
-        <div class="progress-bar-lg">
-          <div class="progress-bar-wrap">
-            <div class="progress-bar-fill" style="width:{{ overall_progress }}%;--fill-color:var(--accent);--fill-color-light:#38bdf8;"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <div>
-          <div class="eyebrow">Subject focus</div>
-          <div class="card-title">Current lanes</div>
-        </div>
-        <a href="{% url 'subjects_list' %}" class="btn btn-ghost btn-sm">View all</a>
-      </div>
-      {% if subjects %}
-      <div class="subject-stack">
-        {% for subject in subjects %}
-        <div class="planner-item">
-          <div class="subject-icon" style="background:{{ subject.color }}22;color:{{ subject.color }};">{{ forloop.counter }}</div>
-          <div class="flex-1">
-            <div class="hero-progress-row mb-8">
-              <a href="{% url 'subject_detail' subject.pk %}" class="font-bold">{{ subject.name }}</a>
-              <span class="subject-pill" style="background:{{ subject.color }}22;color:{{ subject.color }};">{{ subject.progress_percentage }}%</span>
-            </div>
-            <div class="text-sm mb-8">{{ subject.completed_topics }}/{{ subject.total_topics_count }} topics complete</div>
-            <div class="progress-bar-wrap">
-              <div class="progress-bar-fill" style="width:{{ subject.progress_percentage }}%;--fill-color:{{ subject.color }};--fill-color-light:{{ subject.color }};"></div>
-            </div>
-          </div>
+<div class="heatmap">
+    <div class="heatmap-title">Study Activity</div>
+    <div id="heatmapGrid" class="heatmap-grid"></div>
+</div>
+<!-- 📊 SUBJECT PROGRESS RINGS -->
+{% if subjects_data %}
+<div class="progress-rings-card">
+    <div class="feed-title">Subject Progress</div>
+    <div class="rings-grid">
+        {% for subject in subjects_data %}
+        <div class="ring-item">
+            <svg width="80" height="80" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="32"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.06)"
+                    stroke-width="8">
+                </circle>
+                <circle cx="40" cy="40" r="32"
+                    fill="none"
+                    stroke="{{ subject.color }}"
+                    stroke-width="8"
+                    stroke-linecap="round"
+                    stroke-dasharray="201"
+                    stroke-dashoffset="{{ subject.dash_offset }}"
+                    style="transform:rotate(-90deg);transform-origin:40px 40px;">
+                </circle>
+                <text x="40" y="45"
+                    text-anchor="middle"
+                    fill="white"
+                    font-size="14"
+                    font-weight="700">
+                    {{ subject.percent }}%
+                </text>
+            </svg>
+            <div class="ring-name">{{ subject.name }}</div>
+            <div class="ring-stats">{{ subject.completed }}/{{ subject.total }}</div>
         </div>
         {% endfor %}
-      </div>
-      {% else %}
-      <div class="empty-state">
-        <div class="empty-state-icon">Plan</div>
-        <h3>No subjects yet</h3>
-        <p>Start by creating a subject and your dashboard will begin filling itself in.</p>
-        <a href="{% url 'subjects_list' %}" class="btn btn-primary">Create first subject</a>
-      </div>
-      {% endif %}
+    </div>
+</div>
+{% endif %}
+<div class="session-feed">
+    <div class="feed-title">Recent Sessions</div>
+    <div id="sessionList"></div>
+</div>
+
+<!-- 🧠 POMODORO MODAL -->
+<div id="pomodoroModal" class="modal-overlay">
+  <div class="modal" style="text-align:center;max-width:400px;">
+
+    <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;">
+      <div class="modal-title">Focus Session</div>
+      <button class="modal-close" data-modal-close="pomodoroModal">✕</button>
     </div>
 
-    <div class="card">
-      <div class="card-header">
-        <div>
-          <div class="eyebrow">Study analytics</div>
-          <div class="card-title">Last 7 days</div>
-        </div>
-        <a href="{% url 'study_sessions' %}" class="btn btn-ghost btn-sm">Log session</a>
-      </div>
-      <div class="chart-container">
-        <canvas id="weeklyChart"></canvas>
-      </div>
-    </div>
+    <div style="margin-top:20px;">
 
-    {% if in_progress_topics %}
-    <div class="card">
-      <div class="card-header">
-        <div>
-          <div class="eyebrow">Now in motion</div>
-          <div class="card-title">Active topics</div>
-        </div>
-        <span class="badge badge-info">{{ in_progress_topics|length }}</span>
-      </div>
-      <div class="topics-list">
-        {% for topic in in_progress_topics %}
-        <div class="topic-item">
-          <button type="button" class="topic-status-btn in_progress" data-topic-id="{{ topic.pk }}" data-status="in_progress">Now</button>
-          <div class="flex-1">
-            <div class="font-bold">{{ topic.name }}</div>
-            <div class="text-sm">{{ topic.subject.name }}</div>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
-  </div>
-
-  <div class="flex flex-col gap-20">
-    <div class="pomodoro-card">
-      <div class="eyebrow">Focus cycle</div>
-      <div style="position:relative;width:168px;height:168px;margin:1rem auto 0;">
-        <svg width="168" height="168" style="position:absolute;inset:0;">
-          <circle cx="84" cy="84" r="70" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="10"></circle>
-          <circle id="pomodoroRing" cx="84" cy="84" r="70" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="440" stroke-dashoffset="0" style="transform:rotate(-90deg);transform-origin:84px 84px;"></circle>
+      <div style="position:relative;width:200px;height:200px;margin:auto;">
+        <svg width="200" height="200">
+          <circle cx="100" cy="100" r="80" fill="none"
+                  stroke="rgba(148,163,184,0.2)" stroke-width="12"></circle>
+          <circle id="pomodoroRing" cx="100" cy="100" r="80" fill="none"
+                  stroke="var(--accent)" stroke-width="12"
+                  stroke-linecap="round"
+                  stroke-dasharray="502"
+                  stroke-dashoffset="0"
+                  style="transform:rotate(-90deg);transform-origin:100px 100px;">
+          </circle>
         </svg>
-        <div style="position:absolute;inset:0;display:grid;place-items:center;">
-          <div id="pomodoroDisplay" class="pomodoro-timer" style="font-size:2.05rem;">25:00</div>
+        <div id="pomodoroTime"
+             style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;">
+          25:00
         </div>
       </div>
-      <div id="pomodoroLabel" class="font-bold mt-16">Focus session</div>
-      <div id="pomodoroSession" class="text-sm mb-16">Session 1 of 4</div>
-      <div class="flex gap-12 justify-between">
-        <button id="pomodoroBtn" onclick="togglePomodoro()" class="btn btn-primary flex-1">Start</button>
-        <button onclick="resetPomodoro()" class="btn btn-secondary flex-1">Reset</button>
-      </div>
-    </div>
 
-    <div class="card">
-      <div class="card-header">
-        <div>
-          <div class="eyebrow">Quick launch</div>
-          <div class="card-title">Jump back in</div>
-        </div>
+      <div style="margin-top:10px;font-size:14px;opacity:0.7;">
+        Session <span id="sessionCount">1</span> of 4
       </div>
-      <div class="subject-stack">
-        <a href="{% url 'subjects_list' %}" class="btn btn-secondary w-full">Manage subjects</a>
-        <button data-modal="logSessionModal" class="btn btn-secondary w-full">Log study session</button>
-        <a href="{% url 'goals' %}" class="btn btn-secondary w-full">Review goals</a>
-        <a href="{% url 'analytics' %}" class="btn btn-secondary w-full">Open analytics</a>
-      </div>
-    </div>
 
-    <div class="card">
-      <div class="card-header">
-        <div>
-          <div class="eyebrow">Recent study</div>
-          <div class="card-title">Latest sessions</div>
-        </div>
-        <a href="{% url 'study_sessions' %}" class="btn btn-ghost btn-sm">All sessions</a>
+      <div style="margin-top:20px;">
+        <button id="startTimer" class="btn btn-primary">Start</button>
+        <button id="resetTimer" class="btn btn-secondary">Reset</button>
       </div>
-      {% if recent_sessions %}
-      <div class="subject-stack">
-        {% for session in recent_sessions %}
-        <div class="session-item">
-          <div class="session-dot" style="background:{{ session.subject.color|default:'#38bdf8' }};"></div>
-          <div class="flex-1">
-            <div class="font-bold">{{ session.subject.name }}</div>
-            <small>{{ session.date|date:"M d, Y" }}</small>
-          </div>
-          <div class="badge badge-muted">{{ session.duration_hours }}h</div>
-        </div>
-        {% endfor %}
-      </div>
-      {% else %}
-      <div class="empty-state">
-        <div class="empty-state-icon">Log</div>
-        <h3>No study sessions yet</h3>
-        <p>Log your first session to start building momentum.</p>
-      </div>
-      {% endif %}
-    </div>
 
-    <div class="card">
-      <div class="card-header">
-        <div>
-          <div class="eyebrow">Deadlines</div>
-          <div class="card-title">Open goals</div>
-        </div>
-        <a href="{% url 'goals' %}" class="btn btn-ghost btn-sm">View goals</a>
-      </div>
-      {% if active_goals %}
-      <div class="goal-list">
-        {% for goal in active_goals %}
-        <div class="goal-item">
-          <div class="goal-icon" style="background:{% if goal.is_overdue %}rgba(239,68,68,0.12){% else %}rgba(var(--accent-rgb),0.16){% endif %};color:{% if goal.is_overdue %}#ef4444{% else %}var(--accent){% endif %};">
-            {% if goal.is_overdue %}!{% else %}Go{% endif %}
-          </div>
-          <div class="flex-1">
-            <div class="goal-title">{{ goal.title }}</div>
-            <div class="goal-date">Due {{ goal.target_date|date:"M d, Y" }}</div>
-          </div>
-          {% if goal.is_overdue %}
-          <span class="badge badge-danger">Overdue</span>
-          {% endif %}
-        </div>
-        {% endfor %}
-      </div>
-      {% else %}
-      <div class="empty-state">
-        <div class="empty-state-icon">Goal</div>
-        <h3>No active goals</h3>
-        <p>Create one clear target and the dashboard will keep it visible.</p>
-      </div>
-      {% endif %}
     </div>
   </div>
 </div>
-
-<div class="modal-overlay" id="logSessionModal">
-  <div class="modal">
-    <div class="modal-header">
-      <div>
-        <div class="eyebrow">New entry</div>
-        <div class="modal-title">Log study session</div>
-      </div>
-      <button class="modal-close" data-modal-close="logSessionModal" type="button">x</button>
-    </div>
-    <form method="post" action="{% url 'session_create' %}">
-      {% csrf_token %}
-      <div class="form-group">
-        <label class="form-label">Subject</label>
-        {{ session_form.subject }}
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Duration</label>
-          {{ session_form.duration_minutes }}
-        </div>
-        <div class="form-group">
-          <label class="form-label">Date</label>
-          {{ session_form.date }}
-        </div>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Notes</label>
-        {{ session_form.notes }}
-      </div>
-      <button type="submit" class="btn btn-primary w-full">Save session</button>
-    </form>
-  </div>
-</div>
-{% endblock %}
 
 {% block extra_js %}
 <script>
-  window.addEventListener('load', function() {
-    const chartNode = document.getElementById('weeklyChart');
-    if (!chartNode) return;
+let timer = null;
+let mode = "focus";
+let timeLeft = 1500;
+let session = 1;
+const maxSessions = 4;
 
-let rawData;
-try {
-    rawData = JSON.parse('{{ chart_data|escapejs }}');
-} catch (e) {
-    console.error("Chart data error:", e);
-    return;
+const timeDisplay = document.getElementById("pomodoroTime");
+const startBtn = document.getElementById("startTimer");
+const resetBtn = document.getElementById("resetTimer");
+const sessionText = document.getElementById("sessionCount");
+const ring = document.getElementById("pomodoroRing");
+const FULL_DASH = 502;
+
+function updateDisplay() {
+  const m = Math.floor(timeLeft / 60);
+  const s = timeLeft % 60;
+  timeDisplay.textContent = m + ":" + (s < 10 ? "0" : "") + s;
+  const progress = timeLeft / (mode === "focus" ? 1500 : 300);
+  ring.style.strokeDashoffset = FULL_DASH * (1 - progress);
 }
-    const ctx = chartNode.getContext('2d');
-    
-    new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: rawData.labels,
-        datasets: [{
-          label: 'Hours',
-          data: rawData.data,
-          backgroundColor: 'rgba(56, 189, 248, 0.18)',
-          borderColor: '#38bdf8',
-          borderWidth: 2,
-          borderRadius: 10,
-          borderSkipped: false,
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: {
-            grid: { color: 'rgba(148,163,184,0.08)' },
-            ticks: { color: '#94a3b8', font: { size: 11 } }
+function startTimer() {
+  if (timer) return;
+  startBtn.textContent = "Pause";
+  timer = setInterval(() => {
+    timeLeft--;
+    updateDisplay();
+    if (timeLeft <= 0) {
+      clearInterval(timer);
+      timer = null;
+      if (window.playSound) playSound("complete");
+
+      if (mode === "focus") {
+        // ✅ SAVE SESSION TO DATABASE
+        fetch("/save-pomodoro/", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken"),
           },
-          y: {
-            grid: { color: 'rgba(148,163,184,0.08)' },
-            ticks: { color: '#94a3b8', font: { size: 11 } },
-            beginAtZero: true
+          body: JSON.stringify({ duration: 25 }),
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            updateTodayUI();
+            updateStreakUI();
           }
+        });
+
+        mode = "break";
+        timeLeft = 300;
+        showToast("Break time! Session saved 🎉");
+
+      } else {
+        session++;
+        sessionText.textContent = session;
+        if (session > maxSessions) {
+          showToast("All sessions complete 🎉");
+          resetAll();
+          return;
         }
+        mode = "focus";
+        timeLeft = 1500;
+        showToast("Back to focus!");
+      }
+
+      updateDisplay();
+      startTimer();
+    }
+  }, 1000);
+}
+
+// ✅ CSRF helper — add this right below startTimer
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== '') {
+    document.cookie.split(';').forEach(cookie => {
+      const c = cookie.trim();
+      if (c.startsWith(name + '=')) {
+        cookieValue = decodeURIComponent(c.substring(name.length + 1));
       }
     });
+  }
+  return cookieValue;
+}
+function pauseTimer() {
+  clearInterval(timer);
+  timer = null;
+  startBtn.textContent = "Resume";
+}
+
+function resetAll() {
+  clearInterval(timer);
+  timer = null;
+  mode = "focus";
+  timeLeft = 1500;
+  session = 1;
+  sessionText.textContent = session;
+  startBtn.textContent = "Start";
+  updateDisplay();
+}
+
+startBtn.addEventListener("click", () => {
+  if (!timer) startTimer();
+  else pauseTimer();
+});
+resetBtn.addEventListener("click", resetAll);
+updateDisplay();
+
+function showToast(msg) {
+  const t = document.createElement("div");
+  t.innerText = msg;
+  t.style.cssText = "position:fixed;bottom:30px;left:50%;transform:translateX(-50%);padding:12px 20px;background:rgba(0,0,0,0.8);color:#fff;border-radius:10px;z-index:999999;";
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2000);
+}
+
+function getStreak() {
+  const sessions = JSON.parse(localStorage.getItem("pomodoroSessions") || "[]");
+  if (sessions.length === 0) return 0;
+  const days = new Set(sessions.map(s => new Date(s.date).toDateString()));
+  const sortedDays = Array.from(days).map(d => new Date(d)).sort((a, b) => b - a);
+  let streak = 0;
+  let current = new Date();
+  for (let i = 0; i < sortedDays.length; i++) {
+    const diff = Math.floor((current - sortedDays[i]) / (1000 * 60 * 60 * 24));
+    if (diff === i) streak++;
+    else break;
+  }
+  return streak;
+}
+
+function updateStreakUI() {
+  const streak = getStreak();
+  const el = document.getElementById("streakCount");
+  if (!el) return;
+  el.textContent = `🔥 ${streak} day streak`;
+  if (streak === 0) { el.style.opacity = "0.6"; el.style.boxShadow = "none"; }
+  else if (streak < 3) { el.style.boxShadow = "0 0 10px rgba(255,100,0,0.3)"; }
+  else { el.style.boxShadow = "0 0 18px rgba(255,0,120,0.5)"; }
+}
+updateStreakUI();
+
+function getTodayStats() {
+  const sessions = JSON.parse(localStorage.getItem("pomodoroSessions") || "[]");
+  const today = new Date().toDateString();
+  let count = 0, minutes = 0;
+  sessions.forEach(s => {
+    if (new Date(s.date).toDateString() === today) {
+      count++;
+      minutes += s.duration || 25;
+    }
   });
+  return { count, minutes };
+}
+function updateTodayUI() {
+  const sessionsEl = document.getElementById("todaySessions");
+  const minutesEl = document.getElementById("todayMinutes");
+  if (!sessionsEl || !minutesEl) return;
 
-  let pomodoroInterval = null;
-  let pomodoroRunning = false;
-  let pomodoroSeconds = 25 * 60;
-  let pomodoroIsWork = true;
-  let pomodoroSessionCount = 1;
-  const WORK_TIME = 25 * 60;
-  const BREAK_TIME = 5 * 60;
-  const LONG_BREAK = 15 * 60;
-  const TOTAL_SESSIONS = 4;
-  const CIRCUMFERENCE = 440;
+  // ✅ From Django context
+  const count = {{ sessions_today }};
+sessionsEl.textContent = count;
+document.getElementById("sessionWord").textContent = count === 1 ? "session" : "sessions";
+document.getElementById("todaySessions").textContent = count;
+  minutesEl.textContent = "{{ total_minutes_today }}";
+}
+updateTodayUI();
 
-  function updatePomodoroDisplay() {
-    const mins = Math.floor(pomodoroSeconds / 60);
-    const secs = pomodoroSeconds % 60;
-    const display = document.getElementById('pomodoroDisplay');
-    const ring = document.getElementById('pomodoroRing');
-    const label = document.getElementById('pomodoroLabel');
-    const sessionEl = document.getElementById('pomodoroSession');
-    const color = pomodoroIsWork ? 'var(--accent)' : '#22c55e';
+function renderHeatmap() {
+  const grid = document.getElementById("heatmapGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
 
-    if (display) display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-    if (label) label.textContent = pomodoroIsWork ? 'Focus session' : (pomodoroSessionCount % 4 === 0 ? 'Long break' : 'Short break');
-    if (sessionEl) sessionEl.textContent = `Session ${pomodoroSessionCount} of ${TOTAL_SESSIONS}`;
-    if (ring) {
-      const total = pomodoroIsWork ? WORK_TIME : (pomodoroSessionCount % 4 === 0 ? LONG_BREAK : BREAK_TIME);
-      ring.style.strokeDashoffset = CIRCUMFERENCE - (pomodoroSeconds / total) * CIRCUMFERENCE;
-      ring.style.stroke = color;
-    }
+  // ✅ Data from Django instead of localStorage
+  const heatmapData = JSON.parse('{{ heatmap_data|escapejs }}');
+
+  heatmapData.forEach(count => {
+    const cell = document.createElement("div");
+    cell.classList.add("heat-cell");
+    if (count === 1) cell.classList.add("active-1");
+    else if (count === 2) cell.classList.add("active-2");
+    else if (count >= 3) cell.classList.add("active-3");
+    grid.appendChild(cell);
+  });
+}
+renderHeatmap(); 
+
+function renderSessionFeed() {
+  const container = document.getElementById("sessionList");
+  if (!container) return;
+  container.innerHTML = "";
+
+  // ✅ Data from Django instead of localStorage
+  const sessions = [
+    {% for s in recent_sessions %}
+    {
+      time: "{{ s.created_at|date:'h:i A' }}",
+      duration: {{ s.duration_minutes }},
+    },
+    {% endfor %}
+  ];
+
+  if (sessions.length === 0) {
+    container.innerHTML = `<div class="session-empty">No sessions yet — start your first focus 🚀</div>`;
+    return;
   }
 
-  function togglePomodoro() {
-    const btn = document.getElementById('pomodoroBtn');
-    if (pomodoroRunning) {
-      clearInterval(pomodoroInterval);
-      pomodoroRunning = false;
-      if (btn) btn.textContent = 'Resume';
-      return;
-    }
+  sessions.forEach(s => {
+    const item = document.createElement("div");
+    item.className = "session-item fade-in";
+    item.innerHTML = `
+      <div>Focus session</div>
+      <div class="session-time">${s.time} · ${s.duration} mins</div>
+    `;
+    container.appendChild(item);
+  });
+}
+renderSessionFeed();</script>
 
-    pomodoroRunning = true;
-    if (btn) btn.textContent = 'Pause';
-    pomodoroInterval = setInterval(() => {
-      pomodoroSeconds--;
-      if (pomodoroSeconds <= 0) {
-        clearInterval(pomodoroInterval);
-        pomodoroRunning = false;
-        if (pomodoroIsWork) {
-          pomodoroSessionCount++;
-          pomodoroIsWork = false;
-          pomodoroSeconds = pomodoroSessionCount % 4 === 0 ? LONG_BREAK : BREAK_TIME;
-        } else {
-          pomodoroIsWork = true;
-          pomodoroSeconds = WORK_TIME;
-        }
-        if (btn) btn.textContent = 'Start';
-      }
-      updatePomodoroDisplay();
-    }, 1000);
-  }
+<script id="greeting_js">
+function getGreetingData() {
+  const hour = new Date().getHours();
+  if (hour < 12) return { text: "Good morning", color: "#facc15" };
+  if (hour < 18) return { text: "Good afternoon", color: "#10b981" };
+  return { text: "Good evening", color: "#8b5cf6" };
+}
 
-  function resetPomodoro() {
-    clearInterval(pomodoroInterval);
-    pomodoroRunning = false;
-    pomodoroSeconds = WORK_TIME;
-    pomodoroIsWork = true;
-    pomodoroSessionCount = 1;
-    const btn = document.getElementById('pomodoroBtn');
-    if (btn) btn.textContent = 'Start';
-    updatePomodoroDisplay();
-  }
+function updateGreeting() {
+  const el = document.getElementById("greetingText");
+  if (!el) return;
+  const data = getGreetingData();
+  const name = "{{ request.user.username }}";
+  const formattedName = name.charAt(0).toUpperCase() + name.slice(1);
+  el.innerHTML = `
+    <span class="greet-text" style="color:${data.color}">${data.text},</span>
+    <span class="greet-name">${formattedName}</span>
+    <span class="greet-emoji">👋</span>`;
+}
+updateGreeting();
 
-  updatePomodoroDisplay();
 </script>
-
+{% endblock %}
 {% endblock %}

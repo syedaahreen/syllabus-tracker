@@ -80,7 +80,7 @@ STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 LOGIN_URL = '/login/'
-LOGIN_REDIRECT_URL = '/dashboard/'
+LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/login/'
 
 MESSAGE_STORAGE = 'django.contrib.messages.storage.session.SessionStorage'
@@ -96,3 +96,5 @@ DEFAULT_FROM_EMAIL = 'syedaahreen934@gmail.com'
 
 MEDIA_URL  = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+ANTHROPIC_API_KEY = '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'
+

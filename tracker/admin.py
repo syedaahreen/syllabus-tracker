@@ -12,9 +12,9 @@ class SubjectAdmin(admin.ModelAdmin):
 
 @admin.register(Topic)
 class TopicAdmin(admin.ModelAdmin):
-    list_display = ['name', 'subject', 'status', 'priority']
-    list_filter = ['status', 'priority']
+    list_display = ('name', 'subject')
 
+    
 @admin.register(StudySession)
 class StudySessionAdmin(admin.ModelAdmin):
     list_display = ['user', 'subject', 'duration_minutes', 'date']

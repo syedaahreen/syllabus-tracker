@@ -18,31 +18,33 @@ urlpatterns = [
     path('subjects/<int:pk>/edit/', views.subject_edit, name='subject_edit'),
     path('subjects/<int:pk>/delete/', views.subject_delete, name='subject_delete'),
     path('subjects/<int:subject_id>/review/', views.subject_review, name='subject_review'),
+    path('subjects/<int:pk>/notes/', views.subject_notes, name='subject_notes'),
 
     # Topics
-    path('subjects/<int:subject_pk>/topics/create/', views.topic_create, name='topic_create'),
+    path('subjects/<int:subject_id>/topics/create/', views.topic_create, name='topic_create'),
     path('topics/<int:pk>/status/', views.topic_update_status, name='topic_update_status'),
     path('topics/<int:pk>/delete/', views.topic_delete, name='topic_delete'),
+    path('topics/<int:topic_pk>/download/', views.download_notes, name='download_notes'),
+    path('subjects/<int:pk>/download-all/', views.download_all_notes, name='download_all_notes'),
 
-    # Study Sessions
-    path('sessions/', views.study_sessions, name='study_sessions'),
-    path('sessions/create/', views.session_create, name='session_create'),
-    path('sessions/<int:pk>/delete/', views.session_delete, name='session_delete'),
-
+    
     # Goals
     path('goals/', views.goals_view, name='goals'),
     path('goals/create/', views.goal_create, name='goal_create'),
     path('goals/<int:pk>/complete/', views.goal_complete, name='goal_complete'),
     path('goals/<int:pk>/delete/', views.goal_delete, name='goal_delete'),
+    path('save-pomodoro/', views.save_pomodoro_session, name='save_pomodoro'),
 
-    # Profile & Analytics
+    # Profile
     path('profile/', views.profile_view, name='profile'),
-    path('analytics/', views.analytics, name='analytics'),
+    
+    
 
     # Timetable
     path('timetable/', views.timetable, name='timetable'),
     path('timetable/create/', views.timetable_create, name='timetable_create'),
     path('timetable/<int:pk>/delete/', views.timetable_delete, name='timetable_delete'),
+    path('timetable/download/', views.download_timetable, name='download_timetable'),
 
     # Topic Notes
     path('topics/<int:topic_pk>/notes/', views.topic_notes, name='topic_notes'),
@@ -61,8 +63,7 @@ urlpatterns = [
     path('inbox/', views.inbox, name='inbox'),
     path('inbox/<int:user_id>/', views.conversation, name='conversation'),
 
-    # Leaderboard
-    path('leaderboard/', views.leaderboard, name='leaderboard'),
+   
 
     # Feedback
     path('feedback/', views.feedback_submit, name='feedback_submit'),
@@ -78,6 +79,9 @@ urlpatterns = [
 
     # Principal Monitor
     path('principal/monitor/', views.principal_monitor, name='principal_monitor'),
+    path('principal/student/<int:student_id>/', views.principal_student_profile, name='principal_student_profile'),
+    path('principal/notice/', views.principal_notice, name='principal_notice'),
+    path('principal/notice/<int:pk>/delete/', views.principal_notice_delete, name='principal_notice_delete'),
 
     # Study Groups
     path('groups/', views.study_groups, name='study_groups'),
@@ -90,11 +94,6 @@ urlpatterns = [
     path('groups/<int:pk>/delete/', views.study_group_delete, name='study_group_delete'),
     path('groups/<int:pk>/resolve/<int:msg_pk>/', views.study_group_resolve_doubt, name='study_group_resolve_doubt'),
 
-    # To-Do List
-    path('todo/', views.todo_list, name='todo_list'),
-    path('todo/create/', views.todo_create, name='todo_create'),
-    path('todo/<int:pk>/toggle/', views.todo_toggle, name='todo_toggle'),
-    path('todo/<int:pk>/delete/', views.todo_delete, name='todo_delete'),
 
     # Account Security
     path('security/', views.account_security, name='account_security'),

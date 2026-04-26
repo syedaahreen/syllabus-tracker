@@ -1,0 +1,99 @@
+{% extends 'tracker/base.html' %}
+{% block title %}{{ student.get_full_name|default:student.username }} — Principal View{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+{% block page_subtitle %}Detailed view of {{ student.get_full_name|default:student.username }}{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'principal_monitor' %}?view=students" class="btn btn-secondary">← Back to Monitor</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- Student Info Card -->
+<div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:24px;padding:28px;margin-bottom:24px;display:flex;align-items:center;gap:24px;">
+  <div style="width:72px;height:72px;border-radius:20px;background:{{ student_profile.avatar_color|default:'#6366f1' }};display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:800;color:white;flex-shrink:0;">
+    {{ student_profile.get_initials }}
+  </div>
+  <div style="flex:1;">
+    <div style="font-size:1.4rem;font-weight:800;color:var(--text-primary);">{{ student.get_full_name|default:student.username }}</div>
+    <div style="color:var(--text-muted);font-size:0.9rem;margin-top:4px;">{{ student.email }}</div>
+    <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;">
+      {% if student_profile.course %}
+      <span style="background:rgba(99,102,241,0.15);color:#a5b4fc;padding:3px 12px;border-radius:999px;font-size:0.8rem;">{{ student_profile.course }}</span>
+      {% endif %}
+      {% if student_profile.semester %}
+      <span style="background:rgba(34,197,94,0.15);color:#86efac;padding:3px 12px;border-radius:999px;font-size:0.8rem;">Semester {{ student_profile.semester }}</span>
+      {% endif %}
+      {% if student_profile.institution %}
+      <span style="background:rgba(245,158,11,0.15);color:#fde68a;padding:3px 12px;border-radius:999px;font-size:0.8rem;">{{ student_profile.institution }}</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Stats Row -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">
+  <div style="background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);border-radius:20px;padding:20px;text-align:center;">
+    <div style="font-size:2rem;font-weight:800;color:#6366f1;">{{ overall_progress }}%</div>
+    <div style="color:var(--text-muted);font-size:0.8rem;margin-top:4px;">Overall Progress</div>
+  </div>
+  <div style="background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);border-radius:20px;padding:20px;text-align:center;">
+    <div style="font-size:2rem;font-weight:800;color:#22c55e;">{{ completed_topics }}</div>
+    <div style="color:var(--text-muted);font-size:0.8rem;margin-top:4px;">Topics Completed</div>
+  </div>
+  <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:20px;padding:20px;text-align:center;">
+    <div style="font-size:2rem;font-weight:800;color:#f59e0b;">{{ total_sessions }}</div>
+    <div style="color:var(--text-muted);font-size:0.8rem;margin-top:4px;">Study Sessions</div>
+  </div>
+  <div style="background:rgba(236,72,153,0.08);border:1px solid rgba(236,72,153,0.2);border-radius:20px;padding:20px;text-align:center;">
+    <div style="font-size:2rem;font-weight:800;color:#ec4899;">{{ total_hours }}h</div>
+    <div style="color:var(--text-muted);font-size:0.8rem;margin-top:4px;">Study Hours</div>
+  </div>
+</div>
+
+<!-- Subject Progress -->
+<div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:24px;overflow:hidden;">
+  <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+    <div style="font-size:1rem;font-weight:700;">📚 Subject Progress</div>
+    <span style="background:rgba(99,102,241,0.15);color:#a5b4fc;padding:4px 12px;border-radius:999px;font-size:0.8rem;">{{ subjects_data|length }} subjects</span>
+  </div>
+
+  {% if subjects_data %}
+  <div style="padding:16px 24px;display:flex;flex-direction:column;gap:16px;">
+    {% for item in subjects_data %}
+    <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:16px;padding:18px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:10px;height:10px;border-radius:3px;background:{{ item.subject.color }};"></div>
+          <div style="font-weight:600;">{{ item.subject.name }}</div>
+          {% if item.subject.code %}
+          <span style="color:var(--text-muted);font-size:0.8rem;">{{ item.subject.code }}</span>
+          {% endif %}
+        </div>
+        <div style="font-weight:700;color:{{ item.subject.color }};">{{ item.percent }}%</div>
+      </div>
+      <div style="height:8px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;">
+        <div style="width:{{ item.percent }}%;height:100%;background:{{ item.subject.color }};border-radius:999px;transition:width 1s ease;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px;">
+        <span style="font-size:0.75rem;color:var(--text-muted);">{{ item.completed }} of {{ item.total }} topics done</span>
+        {% if item.percent == 100 %}
+        <span style="font-size:0.75rem;color:#22c55e;font-weight:600;">✔ Completed</span>
+        {% elif item.percent >= 50 %}
+        <span style="font-size:0.75rem;color:#f59e0b;font-weight:600;">⚡ In Progress</span>
+        {% else %}
+        <span style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">○ Just Started</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="padding:60px;text-align:center;color:var(--text-muted);">
+    <div style="font-size:3rem;margin-bottom:12px;">📚</div>
+    <div style="font-size:1.1rem;font-weight:600;">No subjects yet</div>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

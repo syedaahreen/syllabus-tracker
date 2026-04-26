@@ -82,29 +82,22 @@
         <div class="nav-section-label">Leadership</div>
         <a href="{% url 'principal_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'principal_dashboard' %}active{% endif %}"><span class="nav-icon">Overview</span><span>Dashboard</span></a>
         <a href="{% url 'principal_monitor' %}" class="nav-item {% if request.resolver_match.url_name == 'principal_monitor' %}active{% endif %}"><span class="nav-icon">Pulse</span><span>Monitor</span></a>
-        {% elif profile.role == 'teacher' %}
+      {% elif profile.role == 'teacher' %}
         <div class="nav-section-label">Teaching</div>
         <a href="{% url 'teacher_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'teacher_dashboard' %}active{% endif %}"><span class="nav-icon">Home</span><span>Dashboard</span></a>
         <a href="{% url 'subjects_list' %}" class="nav-item {% if 'subject' in request.resolver_match.url_name %}active{% endif %}"><span class="nav-icon">Plan</span><span>Subjects</span></a>
-        <a href="{% url 'todo_list' %}" class="nav-item {% if request.resolver_match.url_name == 'todo_list' %}active{% endif %}"><span class="nav-icon">Todo</span><span>To-Do</span></a>
-        <a href="{% url 'analytics' %}" class="nav-item {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}"><span class="nav-icon">Data</span><span>Analytics</span></a>
         <a href="{% url 'timetable' %}" class="nav-item {% if request.resolver_match.url_name == 'timetable' %}active{% endif %}"><span class="nav-icon">Week</span><span>Timetable</span></a>
-        <a href="{% url 'leaderboard' %}" class="nav-item {% if request.resolver_match.url_name == 'leaderboard' %}active{% endif %}"><span class="nav-icon">Rank</span><span>Leaderboard</span></a>
         <a href="{% url 'announcements' %}" class="nav-item {% if request.resolver_match.url_name == 'announcements' %}active{% endif %}"><span class="nav-icon">News</span><span>Announcements</span></a>
         <a href="{% url 'inbox' %}" class="nav-item {% if request.resolver_match.url_name == 'inbox' or request.resolver_match.url_name == 'conversation' %}active{% endif %}"><span class="nav-icon">Chat</span><span>Inbox</span></a>
         <a href="{% url 'study_groups' %}" class="nav-item {% if 'group' in request.resolver_match.url_name %}active{% endif %}"><span class="nav-icon">Team</span><span>Study Groups</span></a>
         <a href="{% url 'resource_library' %}" class="nav-item {% if request.resolver_match.url_name == 'resource_library' %}active{% endif %}"><span class="nav-icon">Files</span><span>Resources</span></a>
-        <a href="{% url 'feedback_submit' %}" class="nav-item {% if request.resolver_match.url_name == 'feedback_submit' %}active{% endif %}"><span class="nav-icon">Voice</span><span>Feedback</span></a>
         {% else %}
         <div class="nav-section-label">Learning</div>
         <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><span class="nav-icon">Home</span><span>Dashboard</span></a>
         <a href="{% url 'subjects_list' %}" class="nav-item {% if 'subject' in request.resolver_match.url_name %}active{% endif %}"><span class="nav-icon">Plan</span><span>Subjects</span></a>
-        <a href="{% url 'study_sessions' %}" class="nav-item {% if 'session' in request.resolver_match.url_name %}active{% endif %}"><span class="nav-icon">Log</span><span>Study Log</span></a>
         <a href="{% url 'goals' %}" class="nav-item {% if request.resolver_match.url_name == 'goals' %}active{% endif %}"><span class="nav-icon">Goal</span><span>Goals</span></a>
-        <a href="{% url 'todo_list' %}" class="nav-item {% if request.resolver_match.url_name == 'todo_list' %}active{% endif %}"><span class="nav-icon">Todo</span><span>To-Do</span></a>
-        <a href="{% url 'analytics' %}" class="nav-item {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}"><span class="nav-icon">Data</span><span>Analytics</span></a>
         <a href="{% url 'timetable' %}" class="nav-item {% if request.resolver_match.url_name == 'timetable' %}active{% endif %}"><span class="nav-icon">Week</span><span>Timetable</span></a>
-        <a href="{% url 'leaderboard' %}" class="nav-item {% if request.resolver_match.url_name == 'leaderboard' %}active{% endif %}"><span class="nav-icon">Rank</span><span>Leaderboard</span></a>
+
         <a href="{% url 'announcements' %}" class="nav-item {% if request.resolver_match.url_name == 'announcements' %}active{% endif %}"><span class="nav-icon">News</span><span>Announcements</span></a>
         <a href="{% url 'inbox' %}" class="nav-item {% if request.resolver_match.url_name == 'inbox' or request.resolver_match.url_name == 'conversation' %}active{% endif %}"><span class="nav-icon">Chat</span><span>Inbox</span></a>
         <a href="{% url 'study_groups' %}" class="nav-item {% if 'group' in request.resolver_match.url_name %}active{% endif %}"><span class="nav-icon">Team</span><span>Study Groups</span></a>
@@ -161,20 +154,17 @@
 
         <div class="topbar-side topbar-actions">
           {% block top_actions %}{% endblock %}
-
-          <button class="theme-picker-btn" id="theme-panel-open" aria-label="Customize theme">
-            Theme
-          </button>
-          <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
-            <span class="theme-icon-dark">Dark</span>
-            <span class="theme-icon-light">Light</span>
-          </button>
-          <a href="{% url 'announcements' %}" class="notice-pill">
-            Alerts
-            {% if unread_announcements and unread_announcements > 0 %}
-            <span>{{ unread_announcements }}</span>
-            {% endif %}
-          </a>
+          <div class="theme-switch">
+  <input type="checkbox" id="theme-toggle">
+  <label for="theme-toggle" class="toggle-label">
+    <span class="icon sun">☀️</span>
+    <span class="icon moon">🌙</span>
+    <span class="toggle-ball"></span>
+  </label>
+</div>
+<a href="{% url 'logout' %}" class="notice-pill logout-btn">
+  Logout
+</a>
         </div>
       </header>
 
@@ -372,9 +362,16 @@
       document.querySelectorAll('.topic-status-btn').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const topicId = btn.dataset.topicId;
-          const current = btn.dataset.status;
-          const cycle = { not_started: 'in_progress', in_progress: 'completed', completed: 'revision', revision: 'not_started' };
-          const next = cycle[current] || 'not_started';
+         const current = btn.dataset.status;
+// ONLY allow pending → completed
+          let next;
+
+          if (current === 'pending') {
+             next = 'completed';
+          } else {
+           return; // stop if already done
+          }
+          
           try {
             const resp = await fetch(`/topics/${topicId}/status/`, {
               method: 'POST',
@@ -391,8 +388,8 @@
             if (next === 'completed') fireConfetti(btn);
             btn.dataset.status = next;
             btn.className = 'topic-status-btn';
-            if (['completed', 'in_progress', 'revision'].includes(next)) btn.classList.add(next);
-            btn.textContent = { completed: 'Done', in_progress: 'Now', revision: 'Rev', not_started: 'Todo' }[next] || 'Todo';
+            btn.className = 'topic-status-btn completed';
+btn.textContent = "✔ Done";
             btn.closest('.topic-item')?.querySelector('.topic-name')?.classList.toggle('completed', next === 'completed');
           } catch (error) {
             console.error(error);
@@ -423,218 +420,271 @@ if ('serviceWorker' in navigator) {
 <!-- 🔊 SOUND EFFECTS SYSTEM -->
 <script>
 (function() {
-  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  let ctx;
+
+function getAudioContext() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (ctx.state === 'suspended') {
+    ctx.resume();
+  }
+  return ctx;
+}
 
   function playSound(type) {
-    if (ctx.state === 'suspended') ctx.resume();
-    const now = ctx.currentTime;
+  const ctx = getAudioContext();   // 🔥 use safe context
+  const now = ctx.currentTime;
 
     switch(type) {
-
 case 'click': {
-  // Mechanical keyboard click
-  const bufferSize = ctx.sampleRate * 0.06;
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.15));
+  const ctx = getAudioContext();
+  const now = ctx.currentTime;
+
+  // 🔊 Helper: create noise burst
+  function createNoise(duration, gainValue, filterFreq) {
+    const bufferSize = ctx.sampleRate * duration;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = filterFreq;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(gainValue, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    return { noise, duration };
   }
-  const src = ctx.createBufferSource();
-  src.buffer = buffer;
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'highpass';
-  filter.frequency.value = 1200;
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0.3, now);
-  g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-  src.connect(filter); filter.connect(g); g.connect(ctx.destination);
-  src.start(now); src.stop(now + 0.06);
+
+  // 🔵 DOWNSTROKE (key press)
+  const down = createNoise(0.02, 0.25, 1200);
+  down.noise.start(now);
+  down.noise.stop(now + down.duration);
+
+  // 🔵 UPSTROKE (key release, slightly delayed)
+  const up = createNoise(0.025, 0.18, 900);
+  up.noise.start(now + 0.03);
+  up.noise.stop(now + 0.03 + up.duration);
+
   break;
 }
 
-      case 'success': {
-        [523, 659, 784, 1047].forEach((freq, i) => {
-          const o = ctx.createOscillator();
-          const g = ctx.createGain();
-          o.connect(g); g.connect(ctx.destination);
-          o.type = 'sine';
-          o.frequency.value = freq;
-          const t = now + i * 0.1;
-          g.gain.setValueAtTime(0, t);
-          g.gain.linearRampToValueAtTime(0.2, t + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-          o.start(t); o.stop(t + 0.25);
-        });
-        break;
-      }
+case 'success': {
+  [523, 659, 784, 1047].forEach((freq, i) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine';
+    o.frequency.value = freq;
+    const t = now + i * 0.1;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.18, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+    o.start(t); o.stop(t + 0.25);
+  });
+  break;
+}
 
-      case 'complete': {
-        [392, 523, 659, 880, 1047].forEach((freq, i) => {
-          const o = ctx.createOscillator();
-          const g = ctx.createGain();
-          o.connect(g); g.connect(ctx.destination);
-          o.type = 'sine';
-          o.frequency.value = freq;
-          const t = now + i * 0.08;
-          g.gain.setValueAtTime(0, t);
-          g.gain.linearRampToValueAtTime(0.25, t + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
-          o.start(t); o.stop(t + 0.3);
-        });
-        break;
-      }
+case 'complete': {
+  [392, 523, 659, 880, 1047].forEach((freq, i) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine';
+    o.frequency.value = freq;
+    const t = now + i * 0.08;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.start(t); o.stop(t + 0.3);
+  });
+  break;
+}
 
-      case 'delete': {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.connect(g); g.connect(ctx.destination);
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(300, now);
-        o.frequency.exponentialRampToValueAtTime(80, now + 0.15);
-        g.gain.setValueAtTime(0.15, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        o.start(now); o.stop(now + 0.15);
-        break;
-      }
-
-      case 'error': {
-        [200, 150].forEach((freq, i) => {
-          const o = ctx.createOscillator();
-          const g = ctx.createGain();
-          o.connect(g); g.connect(ctx.destination);
-          o.type = 'square';
-          o.frequency.value = freq;
-          const t = now + i * 0.12;
-          g.gain.setValueAtTime(0.1, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-          o.start(t); o.stop(t + 0.1);
-        });
-        break;
-      }
-
-case 'navigate': {
-  // Water drop
+case 'delete': {
+  // Distinct descending thud
   const o1 = ctx.createOscillator();
   const o2 = ctx.createOscillator();
   const g = ctx.createGain();
   o1.connect(g); o2.connect(g); g.connect(ctx.destination);
   o1.type = 'sine';
-  o2.type = 'sine';
-  o1.frequency.setValueAtTime(1200, now);
-  o1.frequency.exponentialRampToValueAtTime(400, now + 0.12);
-  o2.frequency.setValueAtTime(800, now);
-  o2.frequency.exponentialRampToValueAtTime(200, now + 0.15);
-  g.gain.setValueAtTime(0, now);
-  g.gain.linearRampToValueAtTime(0.12, now + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-  o1.start(now); o1.stop(now + 0.18);
-  o2.start(now); o2.stop(now + 0.18);
+  o2.type = 'triangle';
+  o1.frequency.setValueAtTime(400, now);
+  o1.frequency.exponentialRampToValueAtTime(100, now + 0.2);
+  o2.frequency.setValueAtTime(200, now);
+  o2.frequency.exponentialRampToValueAtTime(60, now + 0.2);
+  g.gain.setValueAtTime(0.2, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+  o1.start(now); o1.stop(now + 0.22);
+  o2.start(now); o2.stop(now + 0.22);
   break;
 }
 
-      case 'theme': {
-        [300, 400, 500, 650].forEach((freq, i) => {
-          const o = ctx.createOscillator();
-          const g = ctx.createGain();
-          o.connect(g); g.connect(ctx.destination);
-          o.type = 'sine';
-          o.frequency.value = freq;
-          const t = now + i * 0.07;
-          g.gain.setValueAtTime(0.1, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-          o.start(t); o.stop(t + 0.15);
-        });
-        break;
-      }
+case 'error': {
+  [200, 150].forEach((freq, i) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'square';
+    o.frequency.value = freq;
+    const t = now + i * 0.12;
+    g.gain.setValueAtTime(0.1, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    o.start(t); o.stop(t + 0.1);
+  });
+  break;
+}
 
-      case 'add': {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.connect(g); g.connect(ctx.destination);
-        o.type = 'sine';
-        o.frequency.setValueAtTime(500, now);
-        o.frequency.exponentialRampToValueAtTime(800, now + 0.12);
-        g.gain.setValueAtTime(0.12, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        o.start(now); o.stop(now + 0.15);
-        break;
-      }
+case 'navigate': {
+  // Clean soft chime
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.connect(g); g.connect(ctx.destination);
+  o.type = 'sine';
+  o.frequency.setValueAtTime(700, now);
+  o.frequency.exponentialRampToValueAtTime(900, now + 0.06);
+  g.gain.setValueAtTime(0.07, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+  o.start(now); o.stop(now + 0.12);
+  break;
+}
 
-      case 'modal_open': {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.connect(g); g.connect(ctx.destination);
-        o.type = 'sine';
-        o.frequency.setValueAtTime(350, now);
-        o.frequency.exponentialRampToValueAtTime(550, now + 0.15);
-        g.gain.setValueAtTime(0.1, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-        o.start(now); o.stop(now + 0.18);
-        break;
-      }
+case 'notification': {
+  // Two-tone ping
+  [880, 1100].forEach((freq, i) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine';
+    o.frequency.value = freq;
+    const t = now + i * 0.12;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.15, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.start(t); o.stop(t + 0.3);
+  });
+  break;
+}
 
-      case 'modal_close': {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.connect(g); g.connect(ctx.destination);
-        o.type = 'sine';
-        o.frequency.setValueAtTime(550, now);
-        o.frequency.exponentialRampToValueAtTime(300, now + 0.12);
-        g.gain.setValueAtTime(0.08, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        o.start(now); o.stop(now + 0.15);
-        break;
-      }
+case 'theme': {
+  [300, 400, 500, 650].forEach((freq, i) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine';
+    o.frequency.value = freq;
+    const t = now + i * 0.07;
+    g.gain.setValueAtTime(0.1, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    o.start(t); o.stop(t + 0.15);
+  });
+  break;
+}
 
-      case 'confetti': {
-        [523, 784, 1047, 1319].forEach((freq, i) => {
-          const o = ctx.createOscillator();
-          const g = ctx.createGain();
-          o.connect(g); g.connect(ctx.destination);
-          o.type = 'sine';
-          o.frequency.value = freq;
-          const t = now + i * 0.06;
-          g.gain.setValueAtTime(0.2, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
-          o.start(t); o.stop(t + 0.4);
-        });
-        break;
-      }
+case 'add': {
+  // Pleasant rising pop
+  [500, 700, 900].forEach((freq, i) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine';
+    o.frequency.value = freq;
+    const t = now + i * 0.07;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.12, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    o.start(t); o.stop(t + 0.18);
+  });
+  break;
+}
 
-      case 'logout': {
-        [440, 330, 220].forEach((freq, i) => {
-          const o = ctx.createOscillator();
-          const g = ctx.createGain();
-          o.connect(g); g.connect(ctx.destination);
-          o.type = 'sine';
-          o.frequency.value = freq;
-          const t = now + i * 0.1;
-          g.gain.setValueAtTime(0.1, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-          o.start(t); o.stop(t + 0.15);
-        });
-        break;
-      }
+case 'modal_open': {
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.connect(g); g.connect(ctx.destination);
+  o.type = 'sine';
+  o.frequency.setValueAtTime(350, now);
+  o.frequency.exponentialRampToValueAtTime(600, now + 0.15);
+  g.gain.setValueAtTime(0.08, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  o.start(now); o.stop(now + 0.18);
+  break;
+}
 
-      case 'swoosh': {
-        const bufferSize = ctx.sampleRate * 0.15;
-        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-        const src = ctx.createBufferSource();
-        src.buffer = buffer;
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(800, now);
-        filter.frequency.exponentialRampToValueAtTime(2000, now + 0.15);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.15, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        src.connect(filter); filter.connect(g); g.connect(ctx.destination);
-        src.start(now); src.stop(now + 0.15);
-        break;
-      }
-    }
+case 'modal_close': {
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.connect(g); g.connect(ctx.destination);
+  o.type = 'sine';
+  o.frequency.setValueAtTime(600, now);
+  o.frequency.exponentialRampToValueAtTime(300, now + 0.12);
+  g.gain.setValueAtTime(0.07, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+  o.start(now); o.stop(now + 0.15);
+  break;
+}
+
+case 'confetti': {
+  [523, 784, 1047, 1319].forEach((freq, i) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine';
+    o.frequency.value = freq;
+    const t = now + i * 0.06;
+    g.gain.setValueAtTime(0.2, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+    o.start(t); o.stop(t + 0.4);
+  });
+  break;
+}
+
+case 'logout': {
+  [440, 330, 220].forEach((freq, i) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine';
+    o.frequency.value = freq;
+    const t = now + i * 0.1;
+    g.gain.setValueAtTime(0.1, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    o.start(t); o.stop(t + 0.15);
+  });
+  break;
+}
+
+case 'swoosh': {
+  const bufferSize = ctx.sampleRate * 0.15;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(800, now);
+  filter.frequency.exponentialRampToValueAtTime(2000, now + 0.15);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.12, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+  src.connect(filter); filter.connect(g); g.connect(ctx.destination);
+  src.start(now); src.stop(now + 0.15);
+  break;
+}    }
   }
 
   // ── Expose globally ──
@@ -693,24 +743,11 @@ case 'navigate': {
       });
     });
 
-    // Alert success messages → success sound
-    const alerts = document.querySelectorAll('.alert-success, .alert.alert-success');
-    if (alerts.length > 0) {
-      setTimeout(() => playSound('success'), 300);
-    }
+    
 
-    // Alert error messages → error sound
-    const errors = document.querySelectorAll('.alert-error, .alert.alert-error');
-    if (errors.length > 0) {
-      setTimeout(() => playSound('error'), 300);
-    }
 
   });
 
-  // ── Page load swoosh ──
-  window.addEventListener('load', () => {
-    setTimeout(() => playSound('swoosh'), 200);
-  });
 
 })();
 </script>
@@ -732,6 +769,120 @@ document.querySelectorAll('.btn').forEach(button => {
     this.appendChild(circle);
   });
 });
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+  function openModal(id) {
+    const modal = document.getElementById(id);
+    if (modal) {
+      modal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+  }
+
+  function closeModal(id) {
+    const modal = document.getElementById(id);
+    if (modal) {
+      modal.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+  }
+
+  // OPEN MODAL
+  document.querySelectorAll('[data-modal]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      openModal(btn.dataset.modal);
+    });
+  });
+
+  // CLOSE MODAL BUTTON
+  document.querySelectorAll('[data-modal-close]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      closeModal(btn.dataset.modalClose);
+    });
+  });
+
+  // CLICK OUTSIDE CLOSE
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) {
+        closeModal(overlay.id);
+      }
+    });
+  });
+
+  // ESC KEY CLOSE
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-overlay.active').forEach(modal => {
+        closeModal(modal.id);
+      });
+    }
+  });
+
+});
+</script>
+<!-- 🔥 GLOBAL POMODORO MODAL -->
+<div id="pomodoroModal" class="modal-overlay">
+  <div class="modal" style="text-align:center;max-width:420px;">
+
+    <div class="modal-header">
+      <div class="modal-title">Focus Session</div>
+      <button class="modal-close" data-modal-close="pomodoroModal">x</button>
+    </div>
+
+    <div style="margin-top:20px;">
+
+      <div style="position:relative;width:200px;height:200px;margin:auto;">
+        <svg width="200" height="200">
+          <circle cx="100" cy="100" r="80" fill="none"
+                  stroke="rgba(148,163,184,0.2)" stroke-width="12"></circle>
+
+          <circle cx="100" cy="100" r="80" fill="none"
+                  stroke="var(--accent)" stroke-width="12"
+                  stroke-linecap="round"
+                  stroke-dasharray="502"
+                  stroke-dashoffset="0"
+                  style="transform:rotate(-90deg);transform-origin:100px 100px;">
+          </circle>
+        </svg>
+
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;">
+          25:00
+        </div>
+      </div>
+
+      <div style="margin-top:20px;">
+        <button class="btn btn-primary">Start</button>
+        <button class="btn btn-secondary">Reset</button>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+<script>
+  const toggle = document.getElementById("theme-toggle");
+
+  // Load saved theme
+  const savedTheme = localStorage.getItem("theme");
+
+  if (savedTheme === "dark") {
+    document.body.classList.add("dark");
+    toggle.checked = true;
+  }
+
+  // Toggle event
+  toggle.addEventListener("change", () => {
+    if (toggle.checked) {
+      document.body.classList.add("dark");
+      localStorage.setItem("theme", "dark");
+    } else {
+      document.body.classList.remove("dark");
+      localStorage.setItem("theme", "light");
+    }
+  });
 </script>
 </body>
 </html>

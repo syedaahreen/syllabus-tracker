@@ -1,133 +1,37 @@
 {% extends 'tracker/base.html' %}
+
 {% block title %}{{ subject.name }} — Syllabus Tracker{% endblock %}
 {% block page_title %}{{ subject.name }}{% endblock %}
 {% block page_subtitle %}{{ subject.code }} · {{ subject.status_label }}{% endblock %}
 
 {% block top_actions %}
+{% if profile.role == 'teacher' %}
 <a href="{% url 'subject_edit' subject.pk %}" class="btn btn-secondary">✏️ Edit</a>
 <button data-modal="addTopicModal" class="btn btn-primary">+ Add Topic</button>
+{% endif %}
 {% endblock %}
 
 {% block content %}
 
-<!-- Progress Overview -->
-<div class="card" style="margin-bottom:24px;">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
-    
-    <!-- LEFT -->
-    <div>
-      <div class="subject-progress-pct"
-        style="font-family:'Fraunces',serif;font-size:3rem;font-weight:700;color:{{ subject.color }};">
-        {{ subject.progress_percentage }}%
-      </div>
-      <div class="text-muted text-sm subject-topic-count">
-        {{ subject.completed_topics }}/{{ subject.total_topics_count }} topics completed
-      </div>
-    </div>
-
-   <!-- RIGHT — 2 stats only -->
-    <div style="display:flex;gap:16px;text-align:center;">
-      <div>
-         <div style="font-size:1.5rem;font-weight:700;color:var(--success);">
-           {{ status_counts.completed }}
-         </div>
-          <div class="text-xs text-muted">Completed</div>
-      </div>
-
-  <div>
-    <div style="font-size:1.5rem;font-weight:700;color:var(--text-muted);">
-      {{ status_counts.pending }}
-    </div>
-    <div class="text-xs text-muted">Pending</div>
-  </div>
-
-</div>
-  </div>
-
-  <!-- Progress Bar -->
-  <div class="progress-bar-lg">
-    <div class="progress-bar-wrap">
-      <div class="progress-bar-fill subject-progress-fill"
-        style="width:{{ subject.progress_percentage }}%;--fill-color:{{ subject.color }};">
-      </div>
-    </div>
-  </div>
-
-  <!-- Extra Info -->
-  <div style="display:flex;gap:20px;margin-top:16px;flex-wrap:wrap;">
-    {% if subject.target_date %}
-    <div class="text-sm">
-      <span class="text-muted">Target:</span>
-      <strong>{{ subject.target_date|date:"M d, Y" }}</strong>
-    </div>
-    {% endif %}
-
-    <div class="text-sm">
-      <span class="text-muted">Study Time:</span>
-      <strong>{{ total_study_hours }}h logged</strong>
-    </div>
-  </div>
-</div>
-
-<!-- Topics -->
+<!-- ✅ ONLY TOPICS CARD (NO PROGRESS CARD) -->
 <div class="card">
   <div class="card-header">
     <div class="card-title">Topics</div>
-    <div style="display:flex;gap:8px;align-items:center;">
-      <span class="badge badge-muted">{{ subject.total_topics_count }} total</span>
-      <button data-modal="addTopicModal" class="btn btn-primary btn-sm">+ Add Topic</button>
-    </div>
+    <span class="badge badge-muted">{{ subject.total_topics_count }} total</span>
   </div>
 
   {% if topics %}
   <div class="topics-list">
     {% for topic in topics %}
-    <div class="topic-item">
+    <div class="topic-item" data-topic-id="{{ topic.pk }}">
 
-      <!-- STATUS BUTTON -->
-      <button class="topic-status-btn"
-        data-topic-id="{{ topic.pk }}"
-        data-status="{{ topic.status }}">
+      <!-- Colored Bullet -->
+      <span class="topic-dot"></span>
 
-        {% if topic.status == 'completed' %}
-          ✔ Done
-        {% else %}
-          ○ Pending
-        {% endif %}
-      </button>
-
-      <!-- NAME -->
-      <div style="flex:1;">
-        <div class="topic-name {% if topic.status == 'completed' %}completed{% endif %}">
-          {{ topic.name }}
-        </div>
+      <!-- Topic Name -->
+      <div class="topic-name {% if topic.status == 'completed' %}completed{% endif %}">
+        {{ topic.name }}
       </div>
-
-      <!-- PRIORITY -->
-      <span class="topic-priority priority-{{ topic.priority }}">
-        {{ topic.get_priority_display }}
-      </span>
-
-      <!-- BADGE -->
-     <span class="badge {% if topic.status == 'completed' %}badge-success{% else %}badge-muted{% endif %}">
-  {{ topic.get_status_display }}
-</span>
-
-      <span class="text-xs text-muted">{{ topic.estimated_hours }}h</span>
-
-      <!-- NOTES -->
-      <a href="{% url 'topic_notes' topic.pk %}" class="btn btn-ghost btn-sm">
-        📝 Notes
-      </a>
-
-      <!-- DELETE -->
-      <form method="post" action="{% url 'topic_delete' topic.pk %}" style="display:inline;">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-ghost btn-icon"
-          onclick="return confirm('Delete this topic?')">
-          🗑
-        </button>
-      </form>
 
     </div>
     {% endfor %}
@@ -135,12 +39,16 @@
   {% else %}
   <div class="empty-state" style="padding:40px;">
     <h3>No topics yet</h3>
+    {% if profile.role == 'teacher' %}
     <button data-modal="addTopicModal" class="btn btn-primary">+ Add First Topic</button>
+    {% else %}
+    <p class="text-muted">Topics will appear here once your teacher adds them.</p>
+    {% endif %}
   </div>
   {% endif %}
 </div>
 
-<!-- Modal -->
+{% if profile.role == 'teacher' %}
 <div class="modal-overlay" id="addTopicModal">
   <div class="modal">
     <div class="modal-header">
@@ -156,44 +64,20 @@
         {{ topic_form.name }}
       </div>
 
-      <div class="form-row">
-        <div class="form-group">
-          <label>Priority</label>
-          {{ topic_form.priority }}
-        </div>
-
-        <div class="form-group">
-          <label>Status</label>
-          {{ topic_form.status }}
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label>Est. Hours</label>
-          {{ topic_form.estimated_hours }}
-        </div>
-
-        <div class="form-group" style="display:flex;align-items:flex-end;">
-          <button type="submit" class="btn btn-primary w-full">Add Topic</button>
-        </div>
+      <div class="form-group">
+        <button type="submit" class="btn btn-primary w-full">Add Topic</button>
       </div>
     </form>
   </div>
 </div>
+{% endif %}
 
-<!-- JS FIXED -->
+<!-- ✅ SIMPLE CLICK TO COMPLETE -->
 <script>
-document.querySelectorAll(".topic-status-btn").forEach(button => {
-  button.addEventListener("click", function () {
+document.querySelectorAll(".topic-item").forEach(item => {
+  item.addEventListener("click", function () {
 
     const topicId = this.dataset.topicId;
-    let current = this.dataset.status;
-
-    // TOGGLE BETWEEN pending & completed ONLY
-    let newStatus = current === "completed" ? "not_started" : "completed";
-
-    this.dataset.status = newStatus;
 
     fetch(`/topics/${topicId}/status/`, {
       method: "POST",
@@ -201,50 +85,31 @@ document.querySelectorAll(".topic-status-btn").forEach(button => {
         "Content-Type": "application/json",
         "X-CSRFToken": getCSRFToken()
       },
-      body: JSON.stringify({ status: newStatus })
+      body: JSON.stringify({ status: "completed" })
     })
     .then(res => res.json())
     .then(data => {
       if (data.success) {
 
-        // UPDATE %
-        document.querySelector(".subject-progress-pct").innerText = data.progress + "%";
+        // mark completed
+        this.classList.add("completed");
 
-        // UPDATE TEXT
-        document.querySelector(".subject-topic-count").innerText =
-          `${data.completed}/${data.total} topics completed`;
-
-        // UPDATE BAR
-        document.querySelector(".subject-progress-fill").style.width =
-          data.progress + "%";
-
-        // UPDATE BUTTON TEXT
-        if (newStatus === "completed") {
-          this.innerText = "✔ Done";
-        } else {
-          this.innerText = "○ Pending";
-        }
-
-        // UPDATE BADGE next to button
-        const topicItem = this.closest(".topic-item");
-        const badge = topicItem.querySelector(".badge");
-        if (badge) {
-          badge.className = newStatus === "completed" ? "badge badge-success" : "badge badge-muted";
-          badge.innerText = newStatus === "completed" ? "Completed" : "Pending";
-        }
-
-        // UPDATE topic name strikethrough
-        const topicName = topicItem.querySelector(".topic-name");
+        const topicName = this.querySelector(".topic-name");
         if (topicName) {
-          if (newStatus === "completed") {
-            topicName.classList.add("completed");
-          } else {
-            topicName.classList.remove("completed");
-          }
+          topicName.classList.add("completed");
         }
 
-      }  // ← this closing brace was MISSING before
+        // optional effects
+        if (typeof confetti !== "undefined") {
+          confetti({
+            particleCount: 60,
+            spread: 60,
+            origin: { y: 0.6 }
+          });
+        }
+      }
     });
+
   });
 });
 

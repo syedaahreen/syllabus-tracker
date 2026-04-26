@@ -4,6 +4,14 @@
 {% block page_subtitle %}A higher-level view of feedback, urgency, and people across the system.{% endblock %}
 
 {% block content %}
+
+<!-- Quick Links -->
+<div style="display:flex;gap:12px;margin-bottom:24px;">
+  <a href="{% url 'principal_monitor' %}" style="padding:12px 24px;border-radius:14px;background:rgba(99,102,241,0.12);border:1px solid rgba(99,102,241,0.3);color:#a5b4fc;font-weight:600;text-decoration:none;font-size:0.9rem;">🖥️ Monitor</a>
+  <a href="{% url 'principal_notice' %}" style="padding:12px 24px;border-radius:14px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);color:#fde68a;font-weight:600;text-decoration:none;font-size:0.9rem;">📢 Notice Board</a>
+</div>
+
+<!-- Stats -->
 <div class="stats-grid">
   <div class="stat-card"><div class="stat-icon" style="background:rgba(255,184,77,0.16);color:#ffb84d;">All</div><div><div class="stat-value">{{ total }}</div><div class="stat-label">Total feedback</div></div></div>
   <div class="stat-card"><div class="stat-icon" style="background:rgba(239,68,68,0.16);color:#ef4444;">New</div><div><div class="stat-value">{{ pending }}</div><div class="stat-label">Pending</div></div></div>
@@ -11,6 +19,7 @@
   <div class="stat-card"><div class="stat-icon" style="background:rgba(249,115,22,0.16);color:#f97316;">Hot</div><div><div class="stat-value">{{ urgent }}</div><div class="stat-label">Urgent</div></div></div>
 </div>
 
+<!-- Filter -->
 <div class="card mb-20">
   <div class="card-header">
     <div>
@@ -60,6 +69,7 @@
   </form>
 </div>
 
+<!-- Feedback Queue -->
 <div class="card">
   <div class="card-header">
     <div>
@@ -70,20 +80,18 @@
   </div>
 
   <h3>Live Class Status</h3>
-
-{% for c in live_classes %}
-    <div>
-        <strong>{{ c.class }}</strong> - {{ c.subject }} - {{ c.teacher }}
-
-        {% if c.status == "Ongoing" %}
-            <span style="color: green;">🟢 Ongoing</span>
-        {% else %}
-            <span style="color: red;">🔴 No class</span>
-        {% endif %}
-    </div>
-{% empty %}
-    <p>No classes scheduled</p>
-{% endfor %}
+  {% for c in live_classes %}
+  <div>
+    <strong>{{ c.class }}</strong> - {{ c.subject }} - {{ c.teacher }}
+    {% if c.status == "Ongoing" %}
+    <span style="color:green;">🟢 Ongoing</span>
+    {% else %}
+    <span style="color:red;">🔴 No class</span>
+    {% endif %}
+  </div>
+  {% empty %}
+  <p>No classes scheduled</p>
+  {% endfor %}
 
   {% if feedbacks %}
   <div class="subject-stack">
@@ -98,12 +106,9 @@
         </div>
       </div>
       <div class="text-sm mb-12">
-        {% if fb.is_anonymous %}
-        Anonymous
-        {% else %}
-        {{ fb.student.get_full_name|default:fb.student.username }} ({{ fb.student.profile.get_role_display|default:fb.student.profile.role }})
-        {% endif %}
-        · {{ fb.created_at|date:"M d, Y h:i A" }}
+        {% if fb.is_anonymous %}Anonymous
+        {% else %}{{ fb.student.get_full_name|default:fb.student.username }} ({{ fb.student.profile.get_role_display|default:fb.student.profile.role }})
+        {% endif %} · {{ fb.created_at|date:"M d, Y h:i A" }}
       </div>
       <div class="mb-16">{{ fb.content }}</div>
       {% if fb.response %}
@@ -139,6 +144,7 @@
   {% endif %}
 </div>
 
+<!-- People -->
 <div class="grid-2 mt-20">
   <div class="card">
     <div class="card-header">
@@ -186,4 +192,5 @@
     {% endif %}
   </div>
 </div>
+
 {% endblock %}
