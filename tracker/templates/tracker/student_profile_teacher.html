@@ -1,0 +1,197 @@
+{% extends 'tracker/base_teacher.html' %}
+{% block title %}{{ student.get_full_name|default:student.username }} — Profile{% endblock %}
+{% block page_title %}{{ student.get_full_name|default:student.username }}{% endblock %}
+{% block page_subtitle %}Full student profile{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'teacher_dashboard' %}" class="btn btn-ghost">← Back</a>
+<a href="{% url 'student_progress' student.pk %}" class="btn btn-primary">View Progress</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- TOP PROFILE CARD -->
+<div class="card" style="margin-bottom:24px;">
+  <div style="display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
+
+    <!-- Avatar -->
+    <div style="width:80px; height:80px; border-radius:50%;
+                background:{{ student_profile.avatar_color }};
+                display:flex; align-items:center; justify-content:center;
+                font-size:2rem; font-weight:700; color:#fff; flex-shrink:0;">
+      {{ student_profile.get_initials }}
+    </div>
+
+    <!-- Info -->
+    <div style="flex:1;">
+      <div style="font-size:1.4rem; font-weight:700; color:var(--text-primary);">
+        {{ student.get_full_name|default:student.username }}
+      </div>
+      <div style="color:var(--text-muted); margin-top:4px;">
+        @{{ student.username }}
+      </div>
+      {% if student_profile.bio %}
+      <div style="margin-top:8px; color:var(--text-secondary); font-size:0.9rem;">
+        {{ student_profile.bio }}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Last Seen -->
+    <div style="text-align:right;">
+      {% if student.last_login %}
+        <span style="color:#22c55e; font-size:0.85rem;">🟢 Last seen {{ student.last_login|timesince }} ago</span>
+      {% else %}
+        <span style="color:#ef4444; font-size:0.85rem;">🔴 Never logged in</span>
+      {% endif %}
+      <div style="color:var(--text-muted); font-size:0.8rem; margin-top:4px;">
+        Joined {{ student.date_joined|date:"M d, Y" }}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Detail Pills -->
+  <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:20px;">
+    {% if student_profile.course %}
+    <span style="background:rgba(99,102,241,0.12); color:#818cf8;
+                 padding:6px 14px; border-radius:20px; font-size:0.82rem;">
+      📚 {{ student_profile.course }}
+    </span>
+    {% endif %}
+    {% if student_profile.institution %}
+    <span style="background:rgba(34,197,94,0.12); color:#22c55e;
+                 padding:6px 14px; border-radius:20px; font-size:0.82rem;">
+      🏫 {{ student_profile.institution }}
+    </span>
+    {% endif %}
+    {% if student_profile.semester %}
+    <span style="background:rgba(244,193,65,0.12); color:#f4c141;
+                 padding:6px 14px; border-radius:20px; font-size:0.82rem;">
+      📅 Semester {{ student_profile.semester }}
+    </span>
+    {% endif %}
+    <span style="background:rgba(79,142,247,0.12); color:#4f8ef7;
+                 padding:6px 14px; border-radius:20px; font-size:0.82rem;">
+      📧 {{ student.email|default:"No email" }}
+    </span>
+  </div>
+</div>
+
+<!-- STATS ROW -->
+<div class="stats-grid" style="margin-bottom:24px;">
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(34,197,94,0.12);">✅</div>
+    <div>
+      <div class="stat-value">{{ completed_topics }}</div>
+      <div class="stat-label">Topics Completed</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(99,102,241,0.12);">📊</div>
+    <div>
+      <div class="stat-value">{{ overall_progress }}%</div>
+      <div class="stat-label">Overall Progress</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(244,193,65,0.12);">📝</div>
+    <div>
+      <div class="stat-value">{{ total_topics }}</div>
+      <div class="stat-label">Total Topics</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(239,68,68,0.12);">🎯</div>
+    <div>
+      <div class="stat-value">{{ goals|length }}</div>
+      <div class="stat-label">Active Goals</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+
+  <!-- RECENT STUDY SESSIONS -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="eyebrow">Activity</div>
+        <div class="card-title">Recent Study Sessions</div>
+      </div>
+    </div>
+
+    {% if recent_sessions %}
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      {% for session in recent_sessions %}
+      <div style="display:flex; align-items:center; justify-content:space-between;
+                  padding:10px 0; border-bottom:1px solid var(--border-color);">
+        <div>
+          <div style="font-weight:600; color:var(--text-primary); font-size:0.9rem;">
+            {{ session.subject.name|default:"General Study" }}
+          </div>
+          <div style="color:var(--text-muted); font-size:0.8rem;">
+            {{ session.date|date:"M d, Y" }}
+          </div>
+        </div>
+        <span style="background:rgba(99,102,241,0.12); color:#818cf8;
+                     padding:4px 10px; border-radius:12px; font-size:0.8rem;">
+          {{ session.duration_minutes }} mins
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:20px;">
+      <div class="empty-state-icon">📖</div>
+      <h3>No sessions yet</h3>
+      <p>This student hasn't logged any study sessions</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- GOALS -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="eyebrow">Targets</div>
+        <div class="card-title">Student Goals</div>
+      </div>
+    </div>
+
+    {% if goals %}
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      {% for goal in goals %}
+      <div style="display:flex; align-items:center; justify-content:space-between;
+                  padding:10px 0; border-bottom:1px solid var(--border-color);">
+        <div>
+          <div style="font-weight:600; color:var(--text-primary); font-size:0.9rem;">
+            {{ goal.title }}
+          </div>
+          <div style="color:var(--text-muted); font-size:0.8rem;">
+            Due {{ goal.target_date|date:"M d, Y" }}
+          </div>
+        </div>
+        <span style="padding:4px 10px; border-radius:12px; font-size:0.8rem;
+          {% if goal.status == 'completed' %}background:rgba(34,197,94,0.12);color:#22c55e;
+          {% elif goal.is_overdue %}background:rgba(239,68,68,0.12);color:#ef4444;
+          {% else %}background:rgba(244,193,65,0.12);color:#f4c141;{% endif %}">
+          {% if goal.status == 'completed' %}✅ Done
+          {% elif goal.is_overdue %}⚠️ Overdue
+          {% else %}🎯 Active{% endif %}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:20px;">
+      <div class="empty-state-icon">🎯</div>
+      <h3>No goals yet</h3>
+      <p>This student hasn't set any goals</p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+{% endblock %}

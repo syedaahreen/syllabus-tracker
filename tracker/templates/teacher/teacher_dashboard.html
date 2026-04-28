@@ -1,4 +1,5 @@
 {% extends 'tracker/base_teacher.html' %}
+{% load tz %}
 {% block title %}Teacher Dashboard - Syllabus Tracker{% endblock %}
 {% block page_title %}Teaching Hub{% endblock %}
 {% block page_subtitle %}A cleaner overview of your subjects, students, and class momentum.{% endblock %}
@@ -114,8 +115,7 @@
 </div>
 {% endif %}
   </div>
-
-  <!-- STUDENTS -->
+<!-- STUDENTS -->
 
   <div class="card">
     <div class="card-header">
@@ -129,24 +129,38 @@
 {% if student_profiles %}
 <div class="subject-stack">
   {% for sp in student_profiles %}
-  <div class="planner-item">
-    <div class="avatar" style="background:{{ sp.avatar_color }};">
-      {{ sp.get_initials }}
-    </div>
+  <a href="{% url 'student_progress' sp.user.pk %}"
+     style="text-decoration:none; color:inherit; display:block;">
+    <div class="planner-item" style="cursor:pointer; transition: background 0.2s;"
+         onmouseover="this.style.background='rgba(99,102,241,0.08)'"
+         onmouseout="this.style.background='transparent'">
 
-    <div class="flex-1">
-      <a href="{% url 'student_progress' sp.user.pk %}" class="font-bold">
-        {{ sp.user.get_full_name|default:sp.user.username }}
-      </a>
-
-      <div class="text-sm">
-        {{ sp.course|default:'No course set' }}
-        {% if sp.institution %} · {{ sp.institution }}{% endif %}
+      <div class="avatar" style="background:{{ sp.avatar_color }};">
+        {{ sp.get_initials }}
       </div>
-    </div>
 
-    <span class="role-badge role-student">Student</span>
-  </div>
+      <div class="flex-1">
+        <div class="font-bold">
+          {{ sp.user.get_full_name|default:sp.user.username }}
+        </div>
+        <div class="text-sm">
+          {{ sp.course|default:'No course set' }}
+          {% if sp.institution %} · {{ sp.institution }}{% endif %}
+        </div>
+        <!-- LAST SEEN -->
+        <div class="text-xs" style="margin-top:3px;">
+  {% if sp.user.last_login %}
+    <span style="color:#22c55e;">🟢 Last seen {{ sp.user.last_login|timesince }} ago</span>
+  {% else %}
+    <span style="color:#ef4444;">🔴 Never logged in</span>
+  {% endif %}
+</div>
+      </div>
+
+      <span class="role-badge role-student">View →</span>
+
+    </div>
+  </a>
   {% endfor %}
 </div>
 

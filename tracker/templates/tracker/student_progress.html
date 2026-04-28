@@ -1,10 +1,11 @@
-{% extends 'tracker/base.html' %}
+{% extends 'tracker/base_teacher.html' %}
 {% block title %}{{ student.get_full_name|default:student.username }} — Progress{% endblock %}
 {% block page_title %}{{ student.get_full_name|default:student.username }}{% endblock %}
 {% block page_subtitle %}Student progress overview{% endblock %}
 
 {% block top_actions %}
 <a href="{% url 'teacher_dashboard' %}" class="btn btn-ghost">← Back</a>
+<a href="{% url 'student_profile' student.pk %}" class="btn btn-primary">👤 View Profile</a>
 {% endblock %}
 
 {% block content %}
@@ -13,7 +14,7 @@
   <div class="stat-card" style="--accent-color:#6366f1;">
     <div class="stat-icon" style="background:rgba(99,102,241,0.12);">📖</div>
     <div>
-      <div class="stat-value">{{ subjects.count }}</div>
+      <div class="stat-value">{{ subjects_data|length }}</div>
       <div class="stat-label">Subjects</div>
     </div>
   </div>
@@ -45,27 +46,31 @@
     <div class="card-title">📖 Subjects & Progress</div>
   </div>
 
-  {% if subjects %}
+  {% if subjects_data %}
   <div style="display:flex;flex-direction:column;gap:18px;">
-    {% for subject in subjects %}
+    {% for item in subjects_data %}
     <div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
         <div style="display:flex;align-items:center;gap:10px;">
-          <div style="width:10px;height:10px;border-radius:50%;background:{{ subject.color }};flex-shrink:0;"></div>
-          <span style="font-size:0.9rem;font-weight:600;color:var(--text-primary);">{{ subject.name }}</span>
-          {% if subject.code %}<span class="text-xs text-muted">({{ subject.code }})</span>{% endif %}
+          <div style="width:10px;height:10px;border-radius:50%;background:{{ item.subject.color }};flex-shrink:0;"></div>
+          <span style="font-size:0.9rem;font-weight:600;color:var(--text-primary);">{{ item.subject.name }}</span>
+          {% if item.subject.code %}<span class="text-xs text-muted">({{ item.subject.code }})</span>{% endif %}
         </div>
-        <span style="font-family:'Fraunces',serif;font-weight:700;color:{{ subject.color }};">
-          {{ subject.progress_percentage }}%
+        <span style="font-family:'Fraunces',serif;font-weight:700;color:{{ item.subject.color }};">
+          {{ item.percent }}%
         </span>
       </div>
       <div class="progress-bar-wrap">
-        <div class="progress-bar-fill" style="width:{{ subject.progress_percentage }}%;--fill-color:{{ subject.color }};"></div>
+        <div class="progress-bar-fill" style="width:{{ item.percent }}%;--fill-color:{{ item.subject.color }};"></div>
       </div>
       <div style="display:flex;justify-content:space-between;margin-top:4px;">
-        <span class="text-xs text-muted">{{ subject.completed_topics }}/{{ subject.total_topics_count }} topics</span>
-        <span class="badge {% if subject.progress_percentage == 100 %}badge-success{% elif subject.progress_percentage >= 50 %}badge-info{% else %}badge-warning{% endif %}">
-          {{ subject.status_label }}
+        <span class="text-xs text-muted">{{ item.completed }}/{{ item.total }} topics completed</span>
+        <span class="badge {% if item.percent == 100 %}badge-success{% elif item.percent >= 50 %}badge-info{% else %}badge-warning{% endif %}">
+          {% if item.percent == 100 %}Completed
+          {% elif item.percent >= 70 %}On Track
+          {% elif item.percent >= 30 %}In Progress
+          {% else %}Just Started
+          {% endif %}
         </span>
       </div>
     </div>
@@ -75,9 +80,9 @@
   <div class="empty-state" style="padding:30px;">
     <div class="empty-state-icon">📖</div>
     <h3>No subjects yet</h3>
-    <p>This student hasn't added any subjects</p>
+    <p>No subjects have been created yet</p>
   </div>
   {% endif %}
 </div>
 
-{% endblock %}s
+{% endblock %}

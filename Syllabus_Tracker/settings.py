@@ -93,7 +93,6 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = 'syedaahreen934@gmail.com'
 EMAIL_HOST_PASSWORD = 'bgle vbfa pxic wbpb'
 DEFAULT_FROM_EMAIL = 'syedaahreen934@gmail.com'
-
 MEDIA_URL  = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 ANTHROPIC_API_KEY = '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'

@@ -12,22 +12,17 @@ urlpatterns = [
     path('dashboard/', views.dashboard, name='dashboard'),
 
     # Subjects
+    # Topics
+    path('subjects/<int:subject_id>/topics/create/', views.topic_create, name='topic_create'),
+    path('topics/<int:pk>/status/', views.topic_update_status, name='topic_update_status'),
+    path('topics/<int:pk>/delete/', views.topic_delete, name='topic_delete'),
     path('subjects/', views.subjects_list, name='subjects_list'),
     path('subjects/create/', views.subject_create, name='subject_create'),
     path('subjects/<int:pk>/', views.subject_detail, name='subject_detail'),
     path('subjects/<int:pk>/edit/', views.subject_edit, name='subject_edit'),
     path('subjects/<int:pk>/delete/', views.subject_delete, name='subject_delete'),
     path('subjects/<int:subject_id>/review/', views.subject_review, name='subject_review'),
-    path('subjects/<int:pk>/notes/', views.subject_notes, name='subject_notes'),
 
-    # Topics
-    path('subjects/<int:subject_id>/topics/create/', views.topic_create, name='topic_create'),
-    path('topics/<int:pk>/status/', views.topic_update_status, name='topic_update_status'),
-    path('topics/<int:pk>/delete/', views.topic_delete, name='topic_delete'),
-    path('topics/<int:topic_pk>/download/', views.download_notes, name='download_notes'),
-    path('subjects/<int:pk>/download-all/', views.download_all_notes, name='download_all_notes'),
-
-    
     # Goals
     path('goals/', views.goals_view, name='goals'),
     path('goals/create/', views.goal_create, name='goal_create'),
@@ -46,14 +41,10 @@ urlpatterns = [
     path('timetable/<int:pk>/delete/', views.timetable_delete, name='timetable_delete'),
     path('timetable/download/', views.download_timetable, name='download_timetable'),
 
-    # Topic Notes
-    path('topics/<int:topic_pk>/notes/', views.topic_notes, name='topic_notes'),
-    path('topics/<int:topic_pk>/notes/create/', views.topic_note_create, name='topic_note_create'),
-    path('notes/<int:pk>/delete/', views.topic_note_delete, name='topic_note_delete'),
-
     # Teacher
     path('teacher/', views.teacher_dashboard, name='teacher_dashboard'),
     path('teacher/student/<int:student_id>/', views.student_progress, name='student_progress'),
+    path('teacher/student/<int:student_id>/profile/', views.student_profile, name='student_profile'),
 
     # Announcements
     path('announcements/', views.announcements, name='announcements'),
@@ -82,7 +73,7 @@ urlpatterns = [
     path('principal/student/<int:student_id>/', views.principal_student_profile, name='principal_student_profile'),
     path('principal/notice/', views.principal_notice, name='principal_notice'),
     path('principal/notice/<int:pk>/delete/', views.principal_notice_delete, name='principal_notice_delete'),
-
+    path('api/subject-progress/', views.subject_progress_api, name='subject_progress_api'),
     # Study Groups
     path('groups/', views.study_groups, name='study_groups'),
     path('groups/create/', views.study_group_create, name='study_group_create'),

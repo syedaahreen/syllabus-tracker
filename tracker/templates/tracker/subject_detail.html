@@ -13,25 +13,45 @@
 
 {% block content %}
 
-<!-- ✅ ONLY TOPICS CARD (NO PROGRESS CARD) -->
+{% if profile.role == 'student' %}
+<div class="card" style="margin-bottom: 16px;">
+  <div class="card-header">
+    <div class="card-title">Your Progress</div>
+    <span id="progress-percent" style="font-weight: bold;">{{ progress }}%</span>
+  </div>
+  <div style="background: #e5e7eb; border-radius: 999px; height: 10px; margin: 8px 0;">
+    <div id="progress-bar" style="width: {{ progress }}%; background: #6366f1; height: 10px; border-radius: 999px; transition: width 0.4s ease;"></div>
+  </div>
+  <p id="progress-text" style="font-size: 13px; color: #6b7280; margin-top: 4px;">
+    {{ completed_topics }} / {{ total_topics }} topics completed
+  </p>
+</div>
+{% endif %}
+
 <div class="card">
   <div class="card-header">
     <div class="card-title">Topics</div>
     <span class="badge badge-muted">{{ subject.total_topics_count }} total</span>
   </div>
 
-  {% if topics %}
+  {% if topics_with_status %}
   <div class="topics-list">
-    {% for topic in topics %}
-    <div class="topic-item" data-topic-id="{{ topic.pk }}">
+    {% for item in topics_with_status %}
+    <div class="topic-item {% if profile.role == 'student' %}student-clickable{% endif %}" data-topic-id="{{ item.topic.pk }}">
 
-      <!-- Colored Bullet -->
       <span class="topic-dot"></span>
 
-      <!-- Topic Name -->
-      <div class="topic-name {% if topic.status == 'completed' %}completed{% endif %}">
-        {{ topic.name }}
+      <div class="topic-name {% if item.is_completed %}completed{% endif %}">
+        {{ item.topic.name }}
       </div>
+
+      {% if profile.role == 'student' %}
+        {% if item.is_completed %}
+          <span class="badge badge-success" style="margin-left: auto;">✅ Done</span>
+        {% else %}
+          <span class="badge badge-muted" style="margin-left: auto;">Mark Done</span>
+        {% endif %}
+      {% endif %}
 
     </div>
     {% endfor %}
@@ -55,15 +75,12 @@
       <div class="modal-title">📝 Add Topic</div>
       <button class="modal-close" data-modal-close="addTopicModal">✕</button>
     </div>
-
     <form method="post" action="{% url 'topic_create' subject.pk %}">
       {% csrf_token %}
-
       <div class="form-group">
         <label>Topic Name *</label>
         {{ topic_form.name }}
       </div>
-
       <div class="form-group">
         <button type="submit" class="btn btn-primary w-full">Add Topic</button>
       </div>
@@ -72,52 +89,67 @@
 </div>
 {% endif %}
 
-<!-- ✅ SIMPLE CLICK TO COMPLETE -->
+{% if profile.role == 'student' %}
 <script>
-document.querySelectorAll(".topic-item").forEach(item => {
+document.querySelectorAll(".student-clickable").forEach(function(item) {
   item.addEventListener("click", function () {
+    const clickedItem = this;
+    const topicId = clickedItem.dataset.topicId;
 
-    const topicId = this.dataset.topicId;
+    const badge = clickedItem.querySelector(".badge");
+    if (badge && badge.classList.contains("badge-success")) return;
 
     fetch(`/topics/${topicId}/status/`, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
         "X-CSRFToken": getCSRFToken()
       },
-      body: JSON.stringify({ status: "completed" })
+      body: new URLSearchParams({ status: "completed" })
     })
-    .then(res => res.json())
-    .then(data => {
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
       if (data.success) {
 
-        // mark completed
-        this.classList.add("completed");
+        const topicName = clickedItem.querySelector(".topic-name");
+        if (topicName) topicName.classList.add("completed");
 
-        const topicName = this.querySelector(".topic-name");
-        if (topicName) {
-          topicName.classList.add("completed");
+        if (badge) {
+          badge.textContent = "✅ Done";
+          badge.classList.remove("badge-muted");
+          badge.classList.add("badge-success");
         }
 
-        // optional effects
+        const progressBar = document.getElementById("progress-bar");
+        const progressText = document.getElementById("progress-text");
+        const progressPercent = document.getElementById("progress-percent");
+
+        if (progressBar) progressBar.style.width = data.progress + "%";
+        if (progressText) progressText.textContent = data.completed + " / " + data.total + " topics completed";
+        if (progressPercent) progressPercent.textContent = data.progress + "%";
+
+        // ✅ Save progress to localStorage so subjects page reads it instantly
+        localStorage.setItem("progress_subject_{{ subject.pk }}", JSON.stringify({
+          progress: data.progress,
+          completed: data.completed,
+          total: data.total
+        }));
+
         if (typeof confetti !== "undefined") {
-          confetti({
-            particleCount: 60,
-            spread: 60,
-            origin: { y: 0.6 }
-          });
+          confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 } });
         }
       }
-    });
-
+    })
+    .catch(function(err) { console.error("Error:", err); });
   });
 });
 
 function getCSRFToken() {
-  const cookie = document.cookie.split('; ')
-    .find(row => row.startsWith('csrftoken'));
+  const cookie = document.cookie.split('; ').find(function(row) {
+    return row.startsWith('csrftoken');
+  });
   return cookie ? cookie.split('=')[1] : '';
 }
 </script>
+{% endif %}
 
 {% endblock %}

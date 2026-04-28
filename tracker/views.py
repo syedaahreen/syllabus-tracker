@@ -166,25 +166,51 @@ def get_weekly_chart_data(user):
         values.append(round(minutes / 60, 1))
     return {'labels': days, 'data': values}
  
- 
 @login_required
 def subjects_list(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
 
-    # 🔹 Student sees ALL subjects
     if profile.role == 'student':
         subjects = Subject.objects.filter(
-          is_active=True,
-           user__profile__role='teacher'  
-    )
+            is_active=True,
+            user__profile__role='teacher'
+        )
+        # Build per-student progress for each subject
+        subjects_data = []
+        for subject in subjects:
+            total = subject.topics.count()
+            completed = TopicCompletion.objects.filter(
+                student=request.user,
+                topic__subject=subject
+            ).count()
+            percent = round((completed / total * 100) if total > 0 else 0)
+            subjects_data.append({
+                'subject': subject,
+                'total': total,
+                'completed': completed,
+                'percent': percent,
+            })
     else:
-        # 🔹 Teacher / Principal see only their own subjects
         subjects = Subject.objects.filter(user=request.user, is_active=True)
+        subjects_data = []
+        for subject in subjects:
+            total = subject.topics.count()
+            completed = TopicCompletion.objects.filter(
+                topic__subject=subject
+            ).count()
+            percent = round((completed / total * 100) if total > 0 else 0)
+            subjects_data.append({
+                'subject': subject,
+                'total': total,
+                'completed': completed,
+                'percent': percent,
+            })
 
     form = SubjectForm()
 
     return render(request, 'tracker/subjects.html', {
         'subjects': subjects,
+        'subjects_data': subjects_data,
         'form': form,
         'profile': profile,
     })
@@ -247,7 +273,7 @@ def subject_detail(request, pk):
         topics_with_status.append({
             'topic': topic,
             'is_completed': topic.pk in completed_topic_ids,
-            'notes': topic.topic_notes.all(),
+            
         })
 
     # Teacher: see all students and their completion per topic
@@ -318,63 +344,42 @@ from django.shortcuts import redirect, get_object_or_404
 
 def topic_create(request, subject_id):
     subject = get_object_or_404(Subject, pk=subject_id)
-
     if request.method == "POST":
         name = request.POST.get("name")
-
         if name:
             Topic.objects.create(
                 subject=subject,
                 name=name,
             )
-
     return redirect("subject_detail", pk=subject.id)
-@login_required
-def topic_update_status(request, pk):
-    from .models import TopicCompletion
-    profile, _ = UserProfile.objects.get_or_create(user=request.user)
 
-    if profile.role != 'student':
-        return JsonResponse({'success': False, 'message': 'Only students can mark topics.'})
 
-    topic = get_object_or_404(Topic, pk=pk)
-
-    already = TopicCompletion.objects.filter(
-        student=request.user, topic=topic
-    ).exists()
-
-    if already:
-        return JsonResponse({'success': False, 'message': 'Already completed.'})
-
-    TopicCompletion.objects.create(student=request.user, topic=topic)
-
-    subject = topic.subject
-    total = subject.topics.count()
-    completed = TopicCompletion.objects.filter(
-        student=request.user, topic__subject=subject
-    ).count()
-    progress = round((completed / total * 100) if total > 0 else 0)
-
-    return JsonResponse({
-        'success': True,
-        'status': 'completed',
-        'progress': progress,
-        'completed': completed,
-        'total': total,
-    })
-@login_required
 def topic_delete(request, pk):
     topic = get_object_or_404(Topic, pk=pk, subject__user=request.user)
     subject_pk = topic.subject.pk
-    profile, _ = UserProfile.objects.get_or_create(user=request.user)
-    if profile.role == 'student':
-        return redirect('subject_detail', pk=subject_pk)
     if request.method == 'POST':
         topic.delete()
         messages.success(request, 'Topic deleted.')
     return redirect('subject_detail', pk=subject_pk)
- 
- 
+
+
+@login_required
+def topic_update_status(request, pk):
+    from .models import TopicCompletion
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    if profile.role != 'student':
+        return JsonResponse({'success': False, 'message': 'Only students can mark topics.'})
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'POST required.'})
+    topic = get_object_or_404(Topic, pk=pk)
+    subject = topic.subject
+    total = subject.topics.count()
+    already = TopicCompletion.objects.filter(student=request.user, topic=topic).exists()
+    if not already:
+        TopicCompletion.objects.create(student=request.user, topic=topic)
+    completed = TopicCompletion.objects.filter(student=request.user, topic__subject=subject).count()
+    progress = round((completed / total * 100) if total > 0 else 0)
+    return JsonResponse({'success': True, 'status': 'completed', 'progress': progress, 'completed': completed, 'total': total}) 
  
 @login_required
 def goals_view(request):
@@ -673,74 +678,7 @@ def timetable_delete(request, pk):
         entry.delete()
         messages.success(request, 'Entry deleted.')
     return redirect('timetable')
-@login_required
-def topic_notes(request, topic_pk):
-    from .models import TopicNote
-    from .forms import TopicNoteForm
-
-    topic = get_object_or_404(Topic, pk=topic_pk)
-
-    notes = TopicNote.objects.filter(topic=topic)
-    form = TopicNoteForm()
-
-    profile, _ = UserProfile.objects.get_or_create(user=request.user)
-
-    context = {
-        'topic': topic,
-        'notes': notes,
-        'form': form,
-        'profile': profile,
-        'activity_labels': json.dumps(labels),
-        'activity_data': json.dumps(data),
-    }
-
-    return render(request, 'tracker/topic_notes.html', context)
  
-@login_required
-def topic_note_create(request, topic_pk):
-    from .models import Topic, TopicNote
-    from .forms import TopicNoteForm
-
-    topic = get_object_or_404(Topic, pk=topic_pk)
-
-    profile, _ = UserProfile.objects.get_or_create(user=request.user)
-
-    # 🔥 BLOCK students
-    if profile.role != 'teacher':
-        return redirect('topic_notes', topic_pk=topic.pk)
-
-    if request.method == 'POST':
-        form = TopicNoteForm(request.POST)
-        if form.is_valid():
-            note = form.save(commit=False)
-            note.topic = topic
-            note.user = request.user
-            note.save()
-
-    return redirect('topic_notes', topic_pk=topic.pk)
-
-@login_required
-def subject_notes(request, pk):
-    from .models import Subject
-
-    subject = get_object_or_404(Subject, pk=pk)
-
-    topics = subject.topics.all().prefetch_related('topic_notes')
-
-    return render(request, 'tracker/topic_notes.html', {
-        'subject': subject,
-        'topics': topics,
-    })
- 
-@login_required
-def topic_note_delete(request, pk):
-    from .models import TopicNote
-    note = get_object_or_404(TopicNote, pk=pk, user=request.user)
-    topic_pk = note.topic.pk
-    if request.method == 'POST':
-        note.delete()
-        messages.success(request, 'Note deleted.')
-    return redirect('topic_notes', topic_pk=topic_pk)
 @login_required
 def teacher_dashboard(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -787,30 +725,95 @@ def teacher_dashboard(request):
     }
 
     return render(request, 'teacher/teacher_dashboard.html', context)
+
+@login_required
+def student_profile(request, student_id):
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    if profile.role != 'teacher':
+        return redirect('dashboard')
+
+    from django.contrib.auth.models import User as AuthUser
+    student = get_object_or_404(AuthUser, pk=student_id)
+    student_profile, _ = UserProfile.objects.get_or_create(user=student)
+
+    # Progress stats
+    total_topics = Topic.objects.filter(subject__user=request.user).count()
+    completed_topics = TopicCompletion.objects.filter(
+        student=student,
+        topic__subject__user=request.user
+    ).count()
+    overall_progress = round((completed_topics / total_topics * 100) if total_topics > 0 else 0)
+
+    # Recent study sessions
+    recent_sessions = StudySession.objects.filter(
+        user=student
+    ).order_by('-date')[:5]
+
+    # Goals
+    goals = Goal.objects.filter(user=student).order_by('target_date')[:5]
+
+    context = {
+        'profile': profile,
+        'student': student,
+        'student_profile': student_profile,
+        'total_topics': total_topics,
+        'completed_topics': completed_topics,
+        'overall_progress': overall_progress,
+        'recent_sessions': recent_sessions,
+        'goals': goals,
+    }
+    return render(request, 'tracker/student_profile_teacher.html', context)
+
+
+
+
 @login_required
 def student_progress(request, student_id):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
     if profile.role != 'teacher':
         return redirect('dashboard')
+
     from django.contrib.auth.models import User as AuthUser
     student = get_object_or_404(AuthUser, pk=student_id)
     student_profile, _ = UserProfile.objects.get_or_create(user=student)
-    subjects = Subject.objects.filter(user=student, is_active=True)
-    total_topics = Topic.objects.filter(subject__user=student).count()
-    completed_topics = Topic.objects.filter(subject__user=student, status='completed').count()
+
+    # Get all subjects that belong to the teacher (not the student)
+    subjects = Subject.objects.filter(user=request.user, is_active=True)
+
+    # For each subject, calculate how many topics this student completed
+    subjects_data = []
+    for subject in subjects:
+        total = subject.topics.count()
+        completed = TopicCompletion.objects.filter(
+            student=student,
+            topic__subject=subject
+        ).count()
+        percent = round((completed / total * 100) if total > 0 else 0)
+        subjects_data.append({
+            'subject': subject,
+            'total': total,
+            'completed': completed,
+            'percent': percent,
+        })
+
+    # Overall totals
+    total_topics = Topic.objects.filter(subject__user=request.user).count()
+    completed_topics = TopicCompletion.objects.filter(
+        student=student,
+        topic__subject__user=request.user
+    ).count()
     overall_progress = round((completed_topics / total_topics * 100) if total_topics > 0 else 0)
+
     context = {
         'profile': profile,
         'student': student,
         'student_profile': student_profile,
-        'subjects': subjects,
+        'subjects_data': subjects_data,
         'total_topics': total_topics,
         'completed_topics': completed_topics,
         'overall_progress': overall_progress,
     }
-    return render(request, 'tracker/student_progress.html', context)
- 
- 
+    return render(request, 'tracker/student_progress.html', context) 
 @login_required
 def announcements(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
@@ -1398,74 +1401,8 @@ def delete_account(request):
         return redirect('landing')
     return redirect('account_security')
 
-@login_required
-def download_notes(request, topic_pk):
-    from django.http import HttpResponse
-    from reportlab.platypus import SimpleDocTemplate, Paragraph
-    from reportlab.lib.styles import getSampleStyleSheet
-    import io
-    from .models import Topic, TopicNote
-
-    topic = get_object_or_404(Topic, pk=topic_pk)
-    topic.is_downloaded = True
-    topic.save()
-    notes = TopicNote.objects.filter(topic=topic)
-
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer)
-    styles = getSampleStyleSheet()
-
-    elements = []
-
-    elements.append(Paragraph(f"<b>{topic.name} Notes</b>", styles['Title']))
-
-    for note in notes:
-        if note.title:
-            elements.append(Paragraph(f"<b>{note.title}</b>", styles['Heading3']))
-        elements.append(Paragraph(note.content, styles['BodyText']))
-
-    doc.build(elements)
-
-    buffer.seek(0)
-    return HttpResponse(buffer, content_type='application/pdf')
-
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
-from reportlab.lib.styles import getSampleStyleSheet
 from django.http import HttpResponse
 from .models import Subject
-
-def download_all_notes(request, pk):
-    subject = get_object_or_404(Subject, pk=pk)
-    topics = subject.topics.all()
-
-    response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = f'attachment; filename="{subject.name}_notes.pdf"'
-
-    doc = SimpleDocTemplate(response)
-    styles = getSampleStyleSheet()
-
-    content = []
-
-    for topic in topics:
-        # Topic title
-        content.append(Paragraph(f"<b>{topic.name}</b>", styles['Heading2']))
-        content.append(Spacer(1, 10))
-
-        notes = topic.topic_notes.all()
-
-        if notes:
-            for note in notes:
-                content.append(Paragraph(note.content, styles['BodyText']))
-                content.append(Spacer(1, 8))
-        else:
-            content.append(Paragraph("No notes available", styles['Italic']))
-            content.append(Spacer(1, 8))
-
-        content.append(Spacer(1, 20))
-
-    doc.build(content)
-
-    return response
 @login_required
 def save_pomodoro_session(request):
     if request.method == 'POST':
@@ -1589,3 +1526,28 @@ def principal_notice_delete(request, pk):
         notice.delete()
         messages.success(request, 'Notice deleted.')
     return redirect('principal_notice')
+
+@login_required
+def subject_progress_api(request):
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    if profile.role != 'student':
+        return JsonResponse({'data': []})
+
+    subjects = Subject.objects.filter(is_active=True, user__profile__role='teacher')
+    result = []
+    for subject in subjects:
+        total = subject.topics.count()
+        completed = TopicCompletion.objects.filter(
+            student=request.user,
+            topic__subject=subject
+        ).count()
+        percent = round((completed / total * 100) if total > 0 else 0)
+        result.append({
+            'id': subject.pk,
+            'completed': completed,
+            'total': total,
+            'percent': percent,
+        })
+
+    return JsonResponse({'data': result})
+

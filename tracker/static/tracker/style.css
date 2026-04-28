@@ -1729,3 +1729,25 @@ footer {
 .logout-btn:hover {
   background: rgba(255, 80, 80, 0.2);
 }
+
+/* 🔥 FIX: Button click issue */
+.card::before,
+.card::after {
+    pointer-events: none;
+}
+
+.card {
+    position: relative;
+    z-index: 5;
+}
+
+.empty-state {
+    position: relative;
+    z-index: 10;
+}
+
+.primary-btn {
+    position: relative;
+    z-index: 20;
+    cursor: pointer;
+}

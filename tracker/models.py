@@ -5,6 +5,13 @@ import uuid
  
  
 class UserProfile(models.Model):
+    teacher = models.ForeignKey(
+    User,
+    on_delete=models.SET_NULL,
+    null=True,
+    blank=True,
+    related_name='students'
+)
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     bio = models.TextField(blank=True)
     institution = models.CharField(max_length=200, blank=True)
@@ -212,6 +219,7 @@ class TopicNote(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='topic_notes')
     title = models.CharField(max_length=200, blank=True)
     content = models.TextField()
+    file = models.FileField(upload_to='topic_notes/', null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
  
