@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Syllabus Tracker - Academic OS for Students, Teachers, and Principals</title>
+  <title>Syllabus Tracker - Academic OS for Students, Teachers & Principals</title>
   <link rel="stylesheet" href="{% static 'tracker/style.css' %}?v=20">
 </head>
 <body>
@@ -17,200 +17,248 @@
   <div class="landing-page">
     <nav class="landing-nav">
       <a href="/" class="brand-lockup">
-        <div class="brand-mark">ST</div>
+        <div class="brand-mark">📚</div>
         <div>
-          <div class="brand-kicker">Academic OS</div>
+          <div class="brand-kicker"></div>
           <div class="brand-name">Syllabus Tracker</div>
         </div>
       </a>
       <div class="nav-links">
-        <a href="#roles" class="btn btn-ghost btn-sm">Roles</a>
-        <a href="#features" class="btn btn-ghost btn-sm">Features</a>
+        <a href="#students" class="btn btn-ghost btn-sm">🧑‍🎓</a>
+        <a href="#teachers" class="btn btn-ghost btn-sm">👩‍🏫</a>
+        <a href="#principals" class="btn btn-ghost btn-sm">🧑‍💼</a>
         <a href="{% url 'login' %}" class="btn btn-ghost btn-sm">Sign in</a>
-        <a href="{% url 'signup' %}" class="btn btn-primary btn-sm">Get started</a>
+        <a href="{% url 'signup' %}" class="btn btn-primary btn-sm">Get started →</a>
       </div>
     </nav>
 
+    <!-- HERO -->
     <section class="landing-hero">
       <div class="hero-copy">
-        <div class="hero-eyebrow">Academic management without the noise</div>
-        <h1 class="hero-title">Track every lesson. <em>See the whole system.</em></h1>
-        <p class="hero-desc">Syllabus Tracker gives students, teachers, and principals one shared platform for planning, progress, communication, and accountability.</p>
+        <div class="hero-eyebrow">One platform. Three powerful roles.</div>
+        <h1 class="hero-title">Your <em>complete academic</em> management system.</h1>
+        <p class="hero-desc">Students track subjects and join classes. Teachers upload content and monitor progress. Principals oversee everything — all in one connected platform.</p>
         <div class="hero-actions">
-          <a href="{% url 'signup' %}" class="btn btn-primary">Create workspace</a>
-          <a href="#roles" class="btn btn-ghost">Explore roles</a>
+          <a href="{% url 'signup' %}" class="btn btn-primary">Create free account 🚀</a>
+          <a href="#students" class="btn btn-ghost">Dive in →</a>
         </div>
-
         <div class="hero-stat-grid">
           <div class="hero-stat-card">
             <div class="stat-num">3</div>
-            <div class="stat-label">Role-specific dashboards</div>
+            <div class="stat-label">Role dashboards</div>
           </div>
           <div class="hero-stat-card">
-            <div class="stat-num">15+</div>
-            <div class="stat-label">Integrated modules</div>
+            <div class="stat-num">20+</div>
+            <div class="stat-label">Features built in</div>
           </div>
           <div class="hero-stat-card">
-            <div class="stat-num">1</div>
-            <div class="stat-label">Shared source of truth</div>
+            <div class="stat-num">100%</div>
+            <div class="stat-label">Free to use</div>
           </div>
           <div class="hero-stat-card">
-            <div class="stat-num">24/7</div>
-            <div class="stat-label">Visibility into progress</div>
+            <div class="stat-num">📱</div>
+            <div class="stat-label">Works on any device</div>
           </div>
         </div>
       </div>
 
       <div class="hero-side">
         <div class="planner-card">
-          <div class="eyebrow mb-12">What it feels like</div>
-          <div class="card-title mb-12">A dashboard with direction</div>
+          <div class="eyebrow mb-12">🎓 Student experience</div>
+          <div class="card-title mb-12">Everything you need to study smarter</div>
           <div class="planner-item">
-            <div class="subject-icon">Plan</div>
+            <div class="subject-icon">📖</div>
             <div>
-              <div class="font-bold">Subjects stay mapped</div>
-              <div class="text-sm">Track topics, revision state, and target dates in one flow.</div>
+              <div class="font-bold">View teacher's subjects & topics</div>
+              <div class="text-sm">See exactly what's been taught and track your own completion.</div>
             </div>
           </div>
           <div class="planner-item mt-16">
-            <div class="subject-icon">Data</div>
+            <div class="subject-icon">🍅</div>
             <div>
-              <div class="font-bold">Progress stays visible</div>
-              <div class="text-sm">Analytics, study logs, and leaderboards show momentum instantly.</div>
+              <div class="font-bold">Pomodoro timer + goal setting</div>
+              <div class="text-sm">Stay focused with built-in timers and daily study goals.</div>
             </div>
           </div>
         </div>
 
         <div class="timeline-card">
-          <div class="eyebrow mb-12">Inside the platform</div>
+          <div class="eyebrow mb-12">👩‍🏫 Teacher experience</div>
           <div class="timeline-item">
-            <div class="timeline-label">01</div>
+            <div class="timeline-label">📤</div>
             <div>
-              <div class="font-bold">Students manage their own rhythm</div>
-              <div class="text-sm">Goals, pomodoro, and subject breakdowns keep study sessions intentional.</div>
+              <div class="font-bold">Upload subjects, topics & resources</div>
+              <div class="text-sm">Students can download your materials instantly.</div>
             </div>
           </div>
           <div class="timeline-item mt-16">
-            <div class="timeline-label">02</div>
+            <div class="timeline-label">📊</div>
             <div>
-              <div class="font-bold">Teachers manage learning flow</div>
-              <div class="text-sm">Resources, announcements, and student progress are easy to monitor.</div>
+              <div class="font-bold">Track every student's progress</div>
+              <div class="text-sm">See who's on track and who needs support in real time.</div>
             </div>
           </div>
           <div class="timeline-item mt-16">
-            <div class="timeline-label">03</div>
+            <div class="timeline-label">👥</div>
             <div>
-              <div class="font-bold">Principals keep the big picture</div>
-              <div class="text-sm">Feedback, complaints, and institutional visibility live in one board.</div>
+              <div class="font-bold">Create study groups & chat</div>
+              <div class="text-sm">Invite students, share files, answer doubts in group chat.</div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="roles">
-      <div class="section-eyebrow reveal">Three experiences, one system</div>
-      <h2 class="section-title reveal">Choose the role that matches your work</h2>
-      <p class="section-sub reveal">Every role gets a dedicated dashboard, but the platform still keeps everyone aligned around the same academic picture.</p>
-
-      <div class="roles-grid">
-        <a href="{% url 'signup' %}" class="role-card reveal">
-          <div class="role-badge-row">
-            <div class="role-icon-wrap">ST</div>
-            <div class="role-tag">Student</div>
-          </div>
-          <div class="role-title">Track your syllabus with confidence.</div>
-          <p class="text-sm">Follow topic completion, log study time, manage goals, and build a better routine.</p>
-          <ul class="role-features">
-            <li>Subjects and topics</li>
-            <li>Study session logging</li>
-            <li>Focus timer and goals</li>
-            <li>Analytics and timetable</li>
-          </ul>
-          <div class="role-cta">Start as student</div>
-        </a>
-
-        <a href="{% url 'signup' %}" class="role-card reveal">
-          <div class="role-badge-row">
-            <div class="role-icon-wrap">TC</div>
-            <div class="role-tag">Teacher</div>
-          </div>
-          <div class="role-title">Run your class from one workspace.</div>
-          <p class="text-sm">Manage subjects, monitor progress, communicate clearly, and keep learning resources organised.</p>
-          <ul class="role-features">
-            <li>Student progress views</li>
-            <li>Announcements and inbox</li>
-            <li>Resources and timetables</li>
-            <li>Completion analytics</li>
-          </ul>
-          <div class="role-cta">Start as teacher</div>
-        </a>
-
-        <a href="{% url 'signup' %}" class="role-card reveal">
-          <div class="role-badge-row">
-            <div class="role-icon-wrap">PR</div>
-            <div class="role-tag">Principal</div>
-          </div>
-          <div class="role-title">Lead the institution with more visibility.</div>
-          <p class="text-sm">Review feedback, surface urgent issues, and keep track of students and staff without hunting through pages.</p>
-          <ul class="role-features">
-            <li>Institution-level dashboard</li>
-            <li>Feedback and complaint tracking</li>
-            <li>Priority-based responses</li>
-            <li>Student and teacher monitor</li>
-          </ul>
-          <div class="role-cta">Start as principal</div>
-        </a>
-      </div>
-    </section>
-
-    <section id="features">
-      <div class="section-eyebrow reveal">Platform features</div>
-      <h2 class="section-title reveal">Everything important, connected</h2>
-      <p class="section-sub reveal">The structure is designed so planning, execution, and oversight feel like parts of the same system instead of separate tools.</p>
+    <!-- STUDENT SECTION -->
+    <section id="students">
+      <div class="section-eyebrow reveal">🎓 For Students</div>
+      <h2 class="section-title reveal">Everything a student needs — in one place</h2>
+      <p class="section-sub reveal">From viewing your teacher's syllabus to tracking your own goals, Syllabus Tracker keeps your academic life organised and on track.</p>
 
       <div class="features-grid-3">
         <div class="feat-card reveal">
-          <div class="feat-icon">01</div>
-          <div class="card-title mb-12">Progress dashboards</div>
-          <div class="feat-desc">See completion across subjects, sessions, and goals with chart-driven summaries.</div>
+          <div class="feat-icon">📖</div>
+          <div class="card-title mb-12">View Subjects & Topics</div>
+          <div class="feat-desc">See all subjects and topics uploaded by your teacher. Track which ones you've completed, which are in progress, and which need revision.</div>
         </div>
         <div class="feat-card reveal">
-          <div class="feat-icon">02</div>
-          <div class="card-title mb-12">Study workflow</div>
-          <div class="feat-desc">Log sessions, track topics, and keep a repeatable focus rhythm using the built-in pomodoro flow.</div>
+          <div class="feat-icon">👥</div>
+          <div class="card-title mb-12">Join Study Groups</div>
+          <div class="feat-desc">Join teacher-created groups using an invite code. Chat, ask doubts, share screenshots and files — all inside the app.</div>
         </div>
         <div class="feat-card reveal">
-          <div class="feat-icon">03</div>
-          <div class="card-title mb-12">Messaging and announcements</div>
-          <div class="feat-desc">Communicate from inside the same platform instead of scattering updates across channels.</div>
+          <div class="feat-icon">📥</div>
+          <div class="card-title mb-12">Download Resources</div>
+          <div class="feat-desc">Access and download PDFs, notes, links and videos uploaded by your teacher directly from the resource library.</div>
         </div>
         <div class="feat-card reveal">
-          <div class="feat-icon">04</div>
-          <div class="card-title mb-12">Resource library</div>
-          <div class="feat-desc">Keep materials grouped with the academic context that makes them useful.</div>
+          <div class="feat-icon">📅</div>
+          <div class="card-title mb-12">View Class Timetable</div>
+          <div class="feat-desc">See your weekly class schedule, never miss a lecture, and plan your study sessions around your timetable.</div>
         </div>
         <div class="feat-card reveal">
-          <div class="feat-icon">05</div>
-          <div class="card-title mb-12">Timetables and routines</div>
-          <div class="feat-desc">Structure the week clearly so the next class, session, or deadline is always obvious.</div>
+          <div class="feat-icon">🔒</div>
+          <div class="card-title mb-12">Anonymous Complaints</div>
+          <div class="feat-desc">Submit feedback or complaints to the principal completely anonymously. Your identity stays protected while your voice is heard.</div>
         </div>
         <div class="feat-card reveal">
-          <div class="feat-icon">06</div>
-          <div class="card-title mb-12">Institutional oversight</div>
-          <div class="feat-desc">For leadership, urgent items and high-level trends stay visible without losing context.</div>
+          <div class="feat-icon">🎯</div>
+          <div class="card-title mb-12">Goals & Pomodoro Timer</div>
+          <div class="feat-desc">Set daily and weekly study goals. Use the built-in Pomodoro timer to stay focused and track your study hours automatically.</div>
+        </div>
+        <div class="feat-card reveal">
+          <div class="feat-icon">📊</div>
+          <div class="card-title mb-12">Analytics & Leaderboard</div>
+          <div class="feat-desc">See your study streaks, weekly hours, and overall progress. Compete with classmates on the leaderboard to stay motivated.</div>
+        </div>
+        <div class="feat-card reveal">
+          <div class="feat-icon">✉️</div>
+          <div class="card-title mb-12">Inbox & Direct Messages</div>
+          <div class="feat-desc">Message your teacher directly for one-on-one communication. Receive announcements and stay connected with your class.</div>
+        </div>
+        <div class="feat-card reveal">
+          <div class="feat-icon">🎵</div>
+          <div class="card-title mb-12">Focus Mode & Music</div>
+          <div class="feat-desc">Enter full-screen focus mode with ambient sounds to eliminate distractions and study at peak concentration.</div>
         </div>
       </div>
     </section>
 
+    <!-- TEACHER SECTION -->
+    <section id="teachers" style="padding-top:3.5rem;">
+      <div class="section-eyebrow reveal">👩‍🏫 For Teachers</div>
+      <h2 class="section-title reveal">Manage your class from one powerful workspace</h2>
+      <p class="section-sub reveal">Upload content, track every student, communicate clearly, and build an engaged classroom — all without switching between tools.</p>
+
+      <div class="features-grid-3">
+        <div class="feat-card reveal">
+          <div class="feat-icon">📤</div>
+          <div class="card-title mb-12">Upload Subjects & Topics</div>
+          <div class="feat-desc">Create subjects and break them down into topics. Students can view and track their progress through your curriculum structure.</div>
+        </div>
+        <div class="feat-card reveal">
+          <div class="feat-icon">📚</div>
+          <div class="card-title mb-12">Share Downloadable Resources</div>
+          <div class="feat-desc">Upload PDFs, notes, video links and documents. Students can download them anytime from the resource library.</div>
+        </div>
+        <div class="feat-card reveal">
+          <div class="feat-icon">📊</div>
+          <div class="card-title mb-12">Track Each Student's Progress</div>
+          <div class="feat-desc">See a detailed breakdown of every student's topic completion, study hours, and overall progress at a glance.</div>
+        </div>
+        <div class="feat-card reveal">
+          <div class="feat-icon">👥</div>
+          <div class="card-title mb-12">Create Study Groups</div>
+          <div class="feat-desc">Create groups for your class or subject. Students join with an invite code. Chat, resolve doubts, and share files together.</div>
+        </div>
+        <div class="feat-card reveal">
+          <div class="feat-icon">✉️</div>
+          <div class="card-title mb-12">Inbox & Direct Messages</div>
+          <div class="feat-desc">Message students one-on-one. Have private conversations and respond to questions directly inside the platform.</div>
+        </div>
+        <div class="feat-card reveal">
+          <div class="feat-icon">📢</div>
+          <div class="card-title mb-12">Post Announcements</div>
+          <div class="feat-desc">Broadcast important updates to all students instantly. Email notifications are sent automatically so no one misses out.</div>
+        </div>
+        <div class="feat-card reveal">
+          <div class="feat-icon">📅</div>
+          <div class="card-title mb-12">Manage Timetables</div>
+          <div class="feat-desc">Set up your weekly class schedule. Students can view their timetable and plan their studies around your classes.</div>
+        </div>
+        <div class="feat-card reveal">
+          <div class="feat-icon">🏆</div>
+          <div class="card-title mb-12">Leaderboard Visibility</div>
+          <div class="feat-desc">See which students are most active and progressing fastest. Use the leaderboard to identify top performers and struggling students.</div>
+        </div>
+        <div class="feat-card reveal">
+          <div class="feat-icon">📝</div>
+          <div class="card-title mb-12">Analytics Dashboard</div>
+          <div class="feat-desc">Get a bird's eye view of your class — total students, topics completed, subjects covered, and engagement metrics.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRINCIPAL SECTION -->
+    <section id="principals" style="padding-top:3.5rem;">
+      <div class="section-eyebrow reveal">🏫 For Principals</div>
+      <h2 class="section-title reveal">Institution-wide visibility without the clutter</h2>
+      <p class="section-sub reveal">Monitor students and teachers, manage feedback, and respond to urgent issues — all from a single oversight dashboard.</p>
+
+      <div class="features-grid-3">
+        <div class="feat-card reveal">
+          <div class="feat-icon">📊</div>
+          <div class="card-title mb-12">Institution Monitor</div>
+          <div class="feat-desc">See every student's and teacher's activity, progress, and engagement across the entire institution in one view.</div>
+        </div>
+        <div class="feat-card reveal">
+          <div class="feat-icon">🔒</div>
+          <div class="card-title mb-12">Feedback & Complaints</div>
+          <div class="feat-desc">Receive and manage student feedback and anonymous complaints. Filter by priority, category and status to action the most urgent items first.</div>
+        </div>
+        <div class="feat-card reveal">
+          <div class="feat-icon">✅</div>
+          <div class="card-title mb-12">Respond & Resolve</div>
+          <div class="feat-desc">Respond to feedback directly, mark issues as resolved, and keep a full audit trail of all institutional communications.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
     <section class="cta-section">
       <div class="cta-card reveal">
-        <div class="section-eyebrow">Ready to start</div>
-        <h2 class="cta-title">Give your academic workflow a clearer structure.</h2>
-        <p class="cta-sub">Set up an account, choose your role, and start using a dashboard that makes the whole system easier to understand.</p>
+        <div class="section-eyebrow">Ready to get started?</div>
+        <h2 class="cta-title">Join your school on Syllabus Tracker today.</h2>
+        <p class="cta-sub">Create your free account, choose your role, and start using a platform built for how schools actually work.</p>
         <div class="cta-btns">
-          <a href="{% url 'signup' %}" class="btn btn-primary">Create account</a>
-          <a href="{% url 'login' %}" class="btn btn-ghost">Sign in</a>
+          <a href="{% url 'signup' %}" class="btn btn-primary">Create free account 🚀</a>
+          <a href="{% url 'login' %}" class="btn btn-ghost">Sign in →</a>
+        </div>
+        <div style="display:flex;justify-content:center;gap:24px;margin-top:20px;flex-wrap:wrap;">
+          <span style="font-size:0.8rem;color:var(--text-muted);">✅ Free to use</span>
+          <span style="font-size:0.8rem;color:var(--text-muted);">✅ No credit card needed</span>
+          <span style="font-size:0.8rem;color:var(--text-muted);">✅ Works on mobile</span>
+          <span style="font-size:0.8rem;color:var(--text-muted);">✅ Anonymous complaints</span>
         </div>
       </div>
     </section>
@@ -221,6 +269,9 @@
         <div class="brand-name">Syllabus Tracker</div>
       </a>
       <div class="footer-links">
+        <a href="#students" class="footer-link">Students</a>
+        <a href="#teachers" class="footer-link">Teachers</a>
+        <a href="#principals" class="footer-link">Principals</a>
         <a href="{% url 'login' %}" class="footer-link">Sign in</a>
         <a href="{% url 'signup' %}" class="footer-link">Register</a>
       </div>
@@ -232,7 +283,7 @@
       entries.forEach((entry) => {
         if (entry.isIntersecting) entry.target.classList.add('visible');
       });
-    }, { threshold: 0.14 });
+    }, { threshold: 0.1 });
     document.querySelectorAll('.reveal').forEach((node) => observer.observe(node));
   </script>
 </body>
