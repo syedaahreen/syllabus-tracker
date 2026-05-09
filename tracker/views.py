@@ -7,12 +7,29 @@ from django.utils import timezone
 from django.db.models import Sum, Count, Q
 from datetime import timedelta, date, datetime
 import json
-from .models import TimetableEntry
- 
-from .models import UserProfile, Subject, Topic, StudySession, Goal, Resource, Feedback, DirectMessage, TopicCompletion
+import random
+
+from .models import (
+    TimetableEntry,
+    UserProfile,
+    Subject,
+    Topic,
+    StudySession,
+    Goal,
+    Resource,
+    Feedback,
+    DirectMessage,
+    TopicCompletion
+)
+
 from .forms import (
-    CustomSignUpForm, CustomLoginForm, UserProfileForm,
-    SubjectForm, TopicForm, StudySessionForm, GoalForm
+    CustomSignUpForm,
+    CustomLoginForm,
+    UserProfileForm,
+    SubjectForm,
+    TopicForm,
+    StudySessionForm,
+    GoalForm
 )
  
  
@@ -73,72 +90,433 @@ def logout_view(request):
     logout(request)
     messages.info(request, 'You have been logged out.')
     return redirect('landing')
+# ==========================================
+# STUDY STREAK CALCULATOR
+# ==========================================
+
+def calculate_streak(user):
+
+    streak = 0
+    current_day = timezone.localdate()
+
+    while True:
+
+        studied = StudySession.objects.filter(
+            user=user,
+            date=current_day
+        ).exists()
+
+        if studied:
+            streak += 1
+            current_day -= timedelta(days=1)
+        else:
+            break
+
+    return streak
+
+
+# ==========================================
+# WEEKLY CHART DATA
+# ==========================================
+
+def get_weekly_chart_data(user):
+
+    labels = []
+    data = []
+
+    for i in range(6, -1, -1):
+
+        day = timezone.localdate() - timedelta(days=i)
+
+        labels.append(day.strftime("%a"))
+
+        total_sessions = StudySession.objects.filter(
+            user=user,
+            date=day
+        ).count()
+
+        data.append(total_sessions)
+
+    return {
+        'labels': labels,
+        'data': data
+    }
+
+
+# ==========================================
+# DAILY QUOTES
+# ==========================================
+
+def get_daily_quote():
+
+    quotes = [
+
+        "Success is built one completed topic at a time.",
+
+        "Consistency beats intensity every single day.",
+
+        "Your future self will thank you for studying today.",
+
+        "Small progress is still progress.",
+
+        "Discipline creates academic freedom.",
+
+        "Every topic completed is one step closer to mastery.",
+
+        "Focus on progress, not perfection.",
+
+        "Learning compounds like interest."
+    ]
+
+    return random.choice(quotes)
 @login_required
 def dashboard(request):
-    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+
+    profile, _ = UserProfile.objects.get_or_create(
+        user=request.user
+    )
+
+    # =========================================
+    # REDIRECT TEACHERS
+    # =========================================
 
     if profile.role == 'teacher':
-        return redirect('teacher_dashboard')
+
+        return redirect(
+            'teacher_dashboard'
+        )
 
     today = timezone.localdate()
 
-    # ✅ Get today's pomodoro sessions from DB
+    # =========================================
+    # STUDY SESSIONS
+    # =========================================
+
     sessions_today = StudySession.objects.filter(
         user=request.user,
         date=today,
         session_type='pomodoro'
     )
-    total_minutes_today = sessions_today.count() * 25
 
-    # ✅ Get last 5 sessions for the feed
-    recent_sessions = StudySession.objects.filter(
-        user=request.user,
-        session_type='pomodoro'
-    ).order_by('-created_at')[:5]
+    total_minutes_today = (
+        sessions_today.count() * 25
+    )
 
-    # ✅ Get last 14 days for heatmap
-    from datetime import timedelta
-    heatmap_data = []
-    for i in range(13, -1, -1):
-        day = today - timedelta(days=i)
-        count = StudySession.objects.filter(
-            user=request.user,
-            date=day,
-            session_type='pomodoro'
-        ).count()
-        heatmap_data.append(count)
+    # =========================================
+    # SUBJECTS
+    # =========================================
 
-    # ✅ Get subjects with progress for rings
     subjects = Subject.objects.filter(
         is_active=True,
         user__profile__role='teacher'
+    ).prefetch_related('topics')
+
+    total_subjects = subjects.count()
+
+    total_topics = Topic.objects.filter(
+        subject__in=subjects
+    ).count()
+
+    completed_topics = TopicCompletion.objects.filter(
+        student=request.user
+    ).count()
+
+    pending_topics = (
+        total_topics - completed_topics
     )
 
+    # =========================================
+    # OVERALL PROGRESS
+    # =========================================
+
+    overall_progress = 0
+
+    if total_topics > 0:
+
+        overall_progress = int(
+            (completed_topics / total_topics) * 100
+        )
+
+    # =========================================
+    # RECENT COMPLETIONS
+    # =========================================
+
+    recent_completions = (
+        TopicCompletion.objects.filter(
+            student=request.user
+        )
+        .select_related(
+            'topic',
+            'topic__subject'
+        )
+        .order_by('-completed_at')[:6]
+    )
+
+    # =========================================
+    # STUDY STREAK
+    # =========================================
+
+    streak = calculate_streak(
+        request.user
+    )
+
+    # =========================================
+    # WEEKLY ACTIVITY
+    # =========================================
+
+    weekly_chart = get_weekly_chart_data(
+        request.user
+    )
+
+    # =========================================
+    # SUBJECT PROGRESS
+    # =========================================
+
     subjects_data = []
+
     for subject in subjects:
+
         total = subject.topics.count()
-        
-        completed = subject.topics.filter(completions__gt=0).count() 
-        percent = round((completed / total * 100) if total > 0 else 0)
+
+        completed = TopicCompletion.objects.filter(
+            student=request.user,
+            topic__subject=subject
+        ).count()
+
+        percent = 0
+
+        if total > 0:
+
+            percent = round(
+                (completed / total) * 100
+            )
+
         subjects_data.append({
+
             'name': subject.name,
+
             'color': subject.color,
+
             'percent': percent,
+
             'completed': completed,
+
             'total': total,
-            'dash_offset': round(201 - (201 * percent / 100)),
+
+            'remaining': total - completed,
         })
 
+    # =========================================
+    # TOP SUBJECT
+    # =========================================
+
+    top_subject = None
+
+    if subjects_data:
+
+        top_subject = max(
+            subjects_data,
+            key=lambda x: x['percent']
+        )
+
+    # =========================================
+    # WEAK SUBJECT
+    # =========================================
+
+    weak_subject = None
+
+    if subjects_data:
+
+        weak_subject = min(
+            subjects_data,
+            key=lambda x: x['percent']
+        )
+
+    # =========================================
+    # MOTIVATION MESSAGE
+    # =========================================
+
+    motivation = "Keep pushing forward 🚀"
+
+    if overall_progress >= 90:
+
+        motivation = (
+            "Outstanding work. "
+            "You're almost done 🔥"
+        )
+
+    elif overall_progress >= 75:
+
+        motivation = (
+            "Excellent consistency 💪"
+        )
+
+    elif overall_progress >= 50:
+
+        motivation = (
+            "Good progress so far ✨"
+        )
+
+    elif overall_progress >= 25:
+
+        motivation = (
+            "Small progress every day matters 📚"
+        )
+
+    # =========================================
+    # PRODUCTIVITY STATUS
+    # =========================================
+
+    productivity_status = "Low"
+
+    if total_minutes_today >= 180:
+
+        productivity_status = (
+            "Extremely Productive"
+        )
+
+    elif total_minutes_today >= 120:
+
+        productivity_status = (
+            "Highly Productive"
+        )
+
+    elif total_minutes_today >= 60:
+
+        productivity_status = "Good"
+
+    elif total_minutes_today >= 25:
+
+        productivity_status = "Moderate"
+
+    # =========================================
+    # DAILY QUOTES
+    # =========================================
+
+    quotes = [
+
+        "Success is built one topic at a time.",
+
+        "Consistency beats motivation.",
+
+        "Every completed chapter brings you closer to mastery.",
+
+        "Discipline today creates success tomorrow.",
+
+        "Your future self will thank you for studying today.",
+
+        "Small improvements every day lead to huge results.",
+
+        "Progress matters more than perfection.",
+
+        "Keep learning. Keep growing.",
+    ]
+
+    daily_quote = random.choice(
+        quotes
+    )
+
+    # =========================================
+    # COMPLETION RATE
+    # =========================================
+
+    completion_rate = 0
+
+    if total_topics > 0:
+
+        completion_rate = round(
+            (completed_topics / total_topics) * 100
+        )
+
+    # =========================================
+    # NEXT MILESTONE
+    # =========================================
+
+    next_milestone = (
+        ((overall_progress // 10) + 1) * 10
+    )
+
+    if next_milestone > 100:
+
+        next_milestone = 100
+
+    # =========================================
+    # UPCOMING TARGET
+    # =========================================
+
+    topics_needed = (
+        total_topics - completed_topics
+    )
+
+    # =========================================
+    # CONTEXT
+    # =========================================
+
     context = {
+
         'profile': profile,
+
+        # Study Stats
         'sessions_today': sessions_today.count(),
+
         'total_minutes_today': total_minutes_today,
-        'recent_sessions': recent_sessions,
-        'heatmap_data': heatmap_data,
+
+        'productivity_status': productivity_status,
+
+        # Subject Stats
+        'total_subjects': total_subjects,
+
+        'total_topics': total_topics,
+
+        'completed_topics': completed_topics,
+
+        'pending_topics': pending_topics,
+
+        # Progress
+        'overall_progress': overall_progress,
+
+        'completion_rate': completion_rate,
+
+        'next_milestone': next_milestone,
+
+        # Activity
+        'recent_completions': recent_completions,
+
         'subjects_data': subjects_data,
+
+        # Performance
+        'streak': streak,
+
+        'motivation': motivation,
+
+        'top_subject': top_subject,
+
+        'weak_subject': weak_subject,
+
+        # Productivity
+        'topics_needed': topics_needed,
+
+        # Charts
+        'weekly_labels': json.dumps(
+            weekly_chart['labels']
+        ),
+
+        'weekly_data': json.dumps(
+            weekly_chart['data']
+        ),
+
+        # Quotes
+        'daily_quote': daily_quote,
     }
 
-    return render(request, 'tracker/dashboard.html', context)
+    return render(
+
+        request,
+
+        'tracker/dashboard.html',
+
+        context
+    )
 def calculate_streak(user):
     today = timezone.now().date()
     streak = 0

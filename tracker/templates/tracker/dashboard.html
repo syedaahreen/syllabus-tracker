@@ -1,527 +1,893 @@
 {% extends 'tracker/base.html' %}
 
 {% block title %}Dashboard - Syllabus Tracker{% endblock %}
+
 {% block page_title %}
-<span id="greetingText">Focus Workspace</span>
+<span id="greetingText">Student Dashboard</span>
 {% endblock %}
-{% block page_subtitle %}Build consistency. Track progress. Stay in control {% endblock %}
+
+{% block page_subtitle %}
+Track syllabus completion, monitor subject progress, and stay ahead academically 🚀
+{% endblock %}
 
 {% block top_actions %}
-<!-- 🔥 STREAK -->
-<div class="streak-badge" id="streakCount">
-    🔥 0 day streak
-</div>
-{% if profile.role == 'teacher' %}
-<button data-modal="addSubjectModal" class="btn btn-primary">Add subject</button>
-{% endif %}
+<div class="streak-badge">🎓 Student Dashboard</div>
 {% endblock %}
 
 {% block content %}
-
 <style>
-/* ── STUDENT DASHBOARD ONLY ── */
-.focus-center {
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 16px;
-  padding: 24px 28px;
-  margin-bottom: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+
+/* ══════════════════════════════════════════
+   ROOT FIX — never use -webkit-background-clip
+   on numbers/values that might be 0 or empty.
+   Use solid colors for all stat values instead.
+══════════════════════════════════════════ */
+
+.db {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    animation: dbIn .7s cubic-bezier(.22,1,.36,1) both;
 }
 
-/* ── FIX: button should NOT stretch full width ── */
-.focus-center .btn {
-  align-self: flex-start;
-}
-.progress-rings-card {
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 16px;
-  padding: 24px 28px;
-  margin-bottom: 20px;
+@keyframes dbIn {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
 }
 
-.rings-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
+/* ══════════════════════════════════════════
+   HERO
+══════════════════════════════════════════ */
+.db-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 24px;
+    padding: 2rem 2.2rem 1.9rem;
+    background: linear-gradient(135deg,
+        rgba(255,0,102,.11) 0%,
+        rgba(204,0,255,.07) 60%,
+        rgba(0,204,255,.04) 100%);
+    border: 1px solid rgba(255,0,102,.18);
+    backdrop-filter: blur(20px);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1.5rem;
+    align-items: center;
 }
 
-.ring-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+/* shimmer top line */
+.db-hero::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg,
+        transparent, rgba(255,0,102,.55), rgba(204,0,255,.55), transparent);
 }
 
-.ring-name {
-  font-size: 13px;
-  font-weight: 500;
-  text-align: center;
-  max-width: 80px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* ambient glow orb */
+.db-hero-orb {
+    position: absolute;
+    top: -70px; right: -70px;
+    width: 280px; height: 280px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,0,102,.13) 0%, transparent 70%);
+    filter: blur(50px);
+    pointer-events: none;
 }
 
-.ring-stats {
-  font-size: 11px;
-  opacity: 0.45;
-}
-.today-progress {
-  font-size: 14px;
-  opacity: 0.65;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.db-hero-eyebrow {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .18em;
+    color: rgba(255,102,153,.7);
+    font-weight: 700;
+    margin-bottom: .35rem;
 }
 
-.dot { opacity: 0.4; }
-
-.heatmap {
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 16px;
-  padding: 24px 28px;
-  margin-bottom: 20px;
+.db-hero-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1.25rem, 2.8vw, 1.85rem);
+    font-weight: 900;
+    line-height: 1.2;
+    /* solid white — safe on all values */
+    color: #ffffff;
+    margin-bottom: .55rem;
 }
 
-.heatmap-title,
-.feed-title {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.5;
-  margin-bottom: 14px;
+.db-hero-title em {
+    font-style: normal;
+    color: #ff6699;
 }
 
-.heatmap-grid {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+.db-hero-sub {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.75;
+    max-width: 500px;
 }
 
-.heat-cell {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: rgba(255,255,255,0.06);
-  transition: background 0.2s;
+.db-hero-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem;
+    margin-top: 1.1rem;
 }
 
-.heat-cell.active-1 { background: rgba(236,72,153,0.35); }
-.heat-cell.active-2 { background: rgba(236,72,153,0.60); }
-.heat-cell.active-3 { background: rgba(236,72,153,0.90); }
-
-.session-feed {
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 16px;
-  padding: 24px 28px;
+.db-chip {
+    padding: 8px 16px;
+    border-radius: 30px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,0,102,.18);
+    transition: border-color .2s, transform .2s;
 }
 
-.session-empty {
-  opacity: 0.45;
-  font-size: 14px;
-  padding: 12px 0;
+.db-chip:hover {
+    border-color: rgba(255,0,102,.38);
+    transform: translateY(-2px);
 }
 
-.session-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 0;
-  border-bottom: 1px solid rgba(255,255,255,0.06);
-  font-size: 14px;
+/* chip number — solid pink, never clipped */
+.db-chip strong {
+    display: block;
+    font-family: 'Orbitron', sans-serif;
+    font-size: .9rem;
+    font-weight: 900;
+    color: #ff99cc;
+    line-height: 1.1;
 }
 
-.session-item:last-child { border-bottom: none; }
-
-.session-time {
-  opacity: 0.5;
-  font-size: 13px;
+.db-chip span {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .1em;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0); }
+/* ── PROGRESS RING (static SVG) ── */
+.db-ring-wrap {
+    position: relative;
+    width: 155px;
+    height: 155px;
+    flex-shrink: 0;
+    z-index: 2;
 }
 
-.fade-in { animation: fadeIn 0.3s ease forwards; }
-
-/* ── FIX: Pomodoro modal not cut off ── */
-#pomodoroModal {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0,0,0,0.6);
+.db-ring-svg {
+    transform: rotate(-90deg);
+    overflow: visible;
+    display: block;
 }
 
-#pomodoroModal.active {
-  display: flex;
+.db-ring-track {
+    fill: none;
+    stroke: rgba(255,255,255,.07);
+    stroke-width: 10;
 }
 
-#pomodoroModal .modal {
-  position: relative;
-  z-index: 10000;
-  width: 100%;
-  max-width: 420px;
-  margin: auto;
+.db-ring-fill {
+    fill: none;
+    stroke: url(#db-rg);
+    stroke-width: 10;
+    stroke-linecap: round;
+    stroke-dasharray: 0 390;          /* JS sets this */
+    transition: stroke-dasharray 1.3s cubic-bezier(.4,0,.2,1);
+    filter: drop-shadow(0 0 5px rgba(255,0,102,.45));
 }
+
+/* center label — absolutely over ring, never rotates */
+.db-ring-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+/* solid color — no clip, renders even at 0% */
+.db-ring-pct {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.7rem;
+    font-weight: 900;
+    color: #ff99cc;
+    line-height: 1;
+}
+
+.db-ring-sub {
+    font-size: 9px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    margin-top: 4px;
+}
+
+/* ══════════════════════════════════════════
+   STAT CARDS
+══════════════════════════════════════════ */
+.db-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    gap: 1rem;
+}
+
+.db-stat {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    padding: 1.2rem 1.1rem;
+    background: rgba(10,0,20,.85);
+    border: 1px solid rgba(255,0,102,.10);
+    backdrop-filter: blur(14px);
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    transition: transform .25s, border-color .25s, box-shadow .25s;
+}
+
+.db-stat::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg,
+        transparent, rgba(255,0,102,.38), transparent);
+}
+
+.db-stat:hover {
+    transform: translateY(-5px);
+    border-color: rgba(255,0,102,.28);
+    box-shadow: 0 12px 36px rgba(255,0,102,.10);
+}
+
+.db-stat-icon {
+    width: 44px; height: 44px;
+    border-radius: 13px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.05rem;
+    background: rgba(255,0,102,.10);
+    border: 1px solid rgba(255,0,102,.2);
+    flex-shrink: 0;
+    transition: transform .25s;
+}
+
+.db-stat:hover .db-stat-icon { transform: rotate(-8deg) scale(1.1); }
+
+/* solid color stat value — no webkit clip */
+.db-stat-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.55rem;
+    font-weight: 900;
+    color: #ff99cc;
+    line-height: 1;
+}
+
+.db-stat-lbl {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-weight: 700;
+}
+
+/* ══════════════════════════════════════════
+   MAIN GRID
+══════════════════════════════════════════ */
+.db-grid {
+    display: grid;
+    grid-template-columns: 1.35fr .9fr;
+    gap: 1rem;
+    align-items: start;
+}
+
+.db-col { display: flex; flex-direction: column; gap: 1rem; }
+
+/* ── PANEL CARD ── */
+.db-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 22px;
+    padding: 1.4rem;
+    background: rgba(10,0,20,.85);
+    border: 1px solid rgba(255,0,102,.10);
+    backdrop-filter: blur(16px);
+    transition: transform .3s, border-color .3s, box-shadow .3s;
+}
+
+.db-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg,
+        transparent, rgba(255,0,102,.32), transparent);
+}
+
+.db-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255,0,102,.22);
+    box-shadow: 0 12px 38px rgba(255,0,102,.09);
+}
+
+.db-card-hd {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.db-card-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: #ff99cc;
+}
+
+.db-card-badge {
+    padding: 4px 11px;
+    border-radius: 30px;
+    background: rgba(255,0,102,.08);
+    border: 1px solid rgba(255,0,102,.16);
+    font-size: 10px;
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+
+/* ══════════════════════════════════════════
+   SUBJECT ROWS
+══════════════════════════════════════════ */
+.db-subjects { display: flex; flex-direction: column; gap: .7rem; }
+
+.db-subj {
+    padding: .85rem 1rem;
+    border-radius: 15px;
+    background: rgba(255,255,255,.025);
+    border: 1px solid rgba(255,255,255,.045);
+    transition: transform .2s, border-color .2s, box-shadow .2s;
+}
+
+.db-subj:hover {
+    transform: translateX(4px);
+    border-color: rgba(255,0,102,.22);
+    box-shadow: 0 5px 20px rgba(255,0,102,.07);
+}
+
+.db-subj-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 7px;
+}
+
+.db-subj-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.db-subj-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.db-subj-count { font-size: 11px; color: var(--text-muted); }
+
+/* solid pink — safe at 0% */
+.db-subj-pct {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ff6699;
+}
+
+.db-bar {
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255,255,255,.06);
+    overflow: hidden;
+}
+
+.db-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #ff0066, #cc00ff);
+    box-shadow: 0 0 7px rgba(255,0,102,.4);
+    width: 0;
+    transition: width 1.1s cubic-bezier(.4,0,.2,1);
+}
+
+.db-subj.done .db-bar-fill {
+    background: linear-gradient(90deg, #00ff88, #00ccaa);
+    box-shadow: 0 0 7px rgba(0,255,136,.35);
+}
+
+.db-subj.done .db-subj-pct { color: #00ff88; }
+
+/* ══════════════════════════════════════════
+   ACTIVITY
+══════════════════════════════════════════ */
+.db-activity { display: flex; flex-direction: column; gap: .6rem; }
+
+.db-act {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: .8rem;
+    border-radius: 13px;
+    background: rgba(255,255,255,.025);
+    border: 1px solid rgba(255,255,255,.04);
+    transition: transform .2s, border-color .2s;
+}
+
+.db-act:hover {
+    transform: translateX(4px);
+    border-color: rgba(255,0,102,.16);
+}
+
+.db-act-icon {
+    width: 36px; height: 36px; min-width: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    background: rgba(0,255,136,.08);
+    border: 1px solid rgba(0,255,136,.18);
+}
+
+.db-act-text {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.db-act-text strong { color: #ff99cc; font-weight: 700; }
+
+.db-act-time {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 1px;
+}
+
+/* ══════════════════════════════════════════
+   STREAK
+══════════════════════════════════════════ */
+.db-week {
+    display: flex;
+    justify-content: space-between;
+    padding: .4rem 0 .2rem;
+}
+
+.db-day { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+
+.db-day-dot {
+    width: 33px; height: 33px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px; font-weight: 900;
+    border: 1px solid rgba(255,255,255,.07);
+    color: var(--text-muted);
+    background: rgba(255,255,255,.03);
+    transition: all .2s;
+}
+
+.db-day-dot.active {
+    background: rgba(255,0,102,.16);
+    border-color: rgba(255,0,102,.42);
+    color: #ff99cc;
+    box-shadow: 0 0 10px rgba(255,0,102,.22);
+}
+
+.db-day-dot.today {
+    background: linear-gradient(135deg, rgba(255,0,102,.32), rgba(204,0,255,.28));
+    border-color: rgba(255,0,102,.7);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(255,0,102,.42);
+}
+
+.db-day-lbl {
+    font-size: 9px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    font-weight: 700;
+}
+
+.db-streak-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+    margin-top: .75rem;
+    padding-top: .75rem;
+    border-top: 1px solid rgba(255,0,102,.1);
+}
+
+/* solid color — renders at 0 */
+.db-streak-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2.4rem;
+    font-weight: 900;
+    color: #ff0066;
+    line-height: 1;
+}
+
+.db-streak-lbl {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .12em;
+}
+
+/* ══════════════════════════════════════════
+   PERFORMANCE GRID
+══════════════════════════════════════════ */
+.db-perf {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: .65rem;
+}
+
+.db-perf-box {
+    padding: .9rem;
+    border-radius: 14px;
+    background: rgba(255,255,255,.025);
+    border: 1px solid rgba(255,255,255,.05);
+    transition: border-color .2s, transform .2s;
+}
+
+.db-perf-box:hover {
+    border-color: rgba(255,0,102,.22);
+    transform: translateY(-3px);
+}
+
+/* solid pink — no webkit clip, safe at 0 */
+.db-perf-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.45rem;
+    font-weight: 900;
+    color: #ff99cc;
+    line-height: 1;
+    margin-bottom: 5px;
+}
+
+.db-perf-lbl {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .11em;
+}
+
+/* ══════════════════════════════════════════
+   INSIGHT QUOTE
+══════════════════════════════════════════ */
+.db-quote {
+    position: relative;
+    padding: 1rem 1rem 1rem 1.5rem;
+    border-radius: 16px;
+    background: linear-gradient(135deg,
+        rgba(255,0,102,.07), rgba(204,0,255,.04));
+    border: 1px solid rgba(255,0,102,.14);
+    font-size: 14px;
+    line-height: 1.85;
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+.db-quote::before {
+    content: '"';
+    position: absolute;
+    top: 2px; left: 8px;
+    font-size: 2.8rem;
+    line-height: 1;
+    color: rgba(255,0,102,.18);
+    font-family: Georgia, serif;
+    font-style: normal;
+}
+
+.db-quote-hl {
+    color: #ff66b3;
+    font-weight: 700;
+    font-style: normal;
+}
+
+/* ══════════════════════════════════════════
+   EMPTY STATE
+══════════════════════════════════════════ */
+.db-empty {
+    text-align: center;
+    padding: 1.8rem 0;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.db-empty-icon { font-size: 1.8rem; margin-bottom: .4rem; }
+
+/* ══════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════ */
+@media (max-width: 1100px) { .db-grid  { grid-template-columns: 1fr; } }
+@media (max-width: 860px)  { .db-stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+                             .db-hero  { grid-template-columns: 1fr; }
+                             .db-ring-wrap { margin: 0 auto; } }
+
 </style>
- 
 
-<!-- 🚀 POMODORO BUTTON -->
-<div class="focus-center focus-box">
+<div class="db">
 
-  <button data-modal="pomodoroModal" class="btn btn-primary">
-    Start Focus Session
-  </button>
+    <!-- ══ HERO ══ -->
+    <div class="db-hero">
+        <div class="db-hero-orb"></div>
 
-  <div class="today-progress">
-    <span id="todaySessions">0</span> <span id="sessionWord">sessions</span> today
-    <span class="dot">•</span>
-    <span id="todayMinutes">0</span> mins focused
-  </div>
-</div>
+        <div class="db-hero-text">
+            <div class="db-hero-eyebrow">Student Workspace</div>
+            <div class="db-hero-title">
+                Keep Building Your<br>Academic Streak
+                <em style="font-size:1.3rem; vertical-align:middle;">📈</em>
+            </div>
+            <div class="db-hero-sub">
+                Stay consistent with topic completion, monitor your subject progress,
+                and complete your syllabus ahead of schedule.
+            </div>
+            <div class="db-hero-chips">
+                <div class="db-chip">
+                    <strong>{{ completed_topics }}</strong>
+                    <span>Completed Topics</span>
+                </div>
+                <div class="db-chip">
+                    <strong>{{ pending_topics }}</strong>
+                    <span>Pending Topics</span>
+                </div>
+                <div class="db-chip">
+                    <strong>{{ total_subjects }}</strong>
+                    <span>Subjects Active</span>
+                </div>
+            </div>
+        </div>
 
-<div class="heatmap">
-    <div class="heatmap-title">Study Activity</div>
-    <div id="heatmapGrid" class="heatmap-grid"></div>
-</div>
-<!-- 📊 SUBJECT PROGRESS RINGS -->
-{% if subjects_data %}
-<div class="progress-rings-card">
-    <div class="feed-title">Subject Progress</div>
-    <div class="rings-grid">
-        {% for subject in subjects_data %}
-        <div class="ring-item">
-            <svg width="80" height="80" viewBox="0 0 80 80">
-                <circle cx="40" cy="40" r="32"
-                    fill="none"
-                    stroke="rgba(255,255,255,0.06)"
-                    stroke-width="8">
-                </circle>
-                <circle cx="40" cy="40" r="32"
-                    fill="none"
-                    stroke="{{ subject.color }}"
-                    stroke-width="8"
-                    stroke-linecap="round"
-                    stroke-dasharray="201"
-                    stroke-dashoffset="{{ subject.dash_offset }}"
-                    style="transform:rotate(-90deg);transform-origin:40px 40px;">
-                </circle>
-                <text x="40" y="45"
-                    text-anchor="middle"
-                    fill="white"
-                    font-size="14"
-                    font-weight="700">
-                    {{ subject.percent }}%
-                </text>
+        <!-- STATIC RING — no rotation, label never clips -->
+        <div class="db-ring-wrap">
+            <svg class="db-ring-svg" width="155" height="155" viewBox="0 0 155 155">
+                <defs>
+                    <linearGradient id="db-rg" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%"   stop-color="#ff0066"/>
+                        <stop offset="100%" stop-color="#cc00ff"/>
+                    </linearGradient>
+                </defs>
+                <circle class="db-ring-track" cx="77.5" cy="77.5" r="62"/>
+                <circle class="db-ring-fill"  cx="77.5" cy="77.5" r="62" id="db-hero-ring"/>
             </svg>
-            <div class="ring-name">{{ subject.name }}</div>
-            <div class="ring-stats">{{ subject.completed }}/{{ subject.total }}</div>
+            <div class="db-ring-label">
+                <span class="db-ring-pct">{{ overall_progress }}%</span>
+                <span class="db-ring-sub">complete</span>
+            </div>
         </div>
-        {% endfor %}
-    </div>
-</div>
-{% endif %}
-<div class="session-feed">
-    <div class="feed-title">Recent Sessions</div>
-    <div id="sessionList"></div>
-</div>
-
-<!-- 🧠 POMODORO MODAL -->
-<div id="pomodoroModal" class="modal-overlay">
-  <div class="modal" style="text-align:center;max-width:400px;">
-
-    <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;">
-      <div class="modal-title">Focus Session</div>
-      <button class="modal-close" data-modal-close="pomodoroModal">✕</button>
     </div>
 
-    <div style="margin-top:20px;">
-
-      <div style="position:relative;width:200px;height:200px;margin:auto;">
-        <svg width="200" height="200">
-          <circle cx="100" cy="100" r="80" fill="none"
-                  stroke="rgba(148,163,184,0.2)" stroke-width="12"></circle>
-          <circle id="pomodoroRing" cx="100" cy="100" r="80" fill="none"
-                  stroke="var(--accent)" stroke-width="12"
-                  stroke-linecap="round"
-                  stroke-dasharray="502"
-                  stroke-dashoffset="0"
-                  style="transform:rotate(-90deg);transform-origin:100px 100px;">
-          </circle>
-        </svg>
-        <div id="pomodoroTime"
-             style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;">
-          25:00
+    <!-- ══ STAT CARDS ══ -->
+    <div class="db-stats">
+        <div class="db-stat">
+            <div class="db-stat-icon">📚</div>
+            <div>
+                <div class="db-stat-val">{{ total_subjects }}</div>
+                <div class="db-stat-lbl">Total Subjects</div>
+            </div>
         </div>
-      </div>
-
-      <div style="margin-top:10px;font-size:14px;opacity:0.7;">
-        Session <span id="sessionCount">1</span> of 4
-      </div>
-
-      <div style="margin-top:20px;">
-        <button id="startTimer" class="btn btn-primary">Start</button>
-        <button id="resetTimer" class="btn btn-secondary">Reset</button>
-      </div>
-
+        <div class="db-stat">
+            <div class="db-stat-icon">📝</div>
+            <div>
+                <div class="db-stat-val">{{ total_topics }}</div>
+                <div class="db-stat-lbl">Total Topics</div>
+            </div>
+        </div>
+        <div class="db-stat">
+            <div class="db-stat-icon">✅</div>
+            <div>
+                <div class="db-stat-val">{{ completed_topics }}</div>
+                <div class="db-stat-lbl">Topics Completed</div>
+            </div>
+        </div>
+        <div class="db-stat">
+            <div class="db-stat-icon">⏳</div>
+            <div>
+                <div class="db-stat-val">{{ pending_topics }}</div>
+                <div class="db-stat-lbl">Remaining</div>
+            </div>
+        </div>
     </div>
-  </div>
+
+    <!-- ══ MAIN GRID ══ -->
+    <div class="db-grid">
+
+        <!-- LEFT COL -->
+        <div class="db-col">
+
+            <!-- Subject Progress -->
+            <div class="db-card">
+                <div class="db-card-hd">
+                    <div class="db-card-title">Subject Progress</div>
+                    <div class="db-card-badge">Live Tracking</div>
+                </div>
+                <div class="db-subjects">
+                    {% for subject in subjects_data %}
+                    <div class="db-subj {% if subject.percent == 100 %}done{% endif %}">
+                        <div class="db-subj-top">
+                            <div class="db-subj-name">{{ subject.name }}</div>
+                            <div class="db-subj-right">
+                                <span class="db-subj-count">
+                                    {{ subject.completed_topics|default:"0" }} / {{ subject.total_topics|default:"0" }}
+                                </span>
+                                <span class="db-subj-pct">{{ subject.percent }}%</span>
+                            </div>
+                        </div>
+                        <div class="db-bar">
+                            <div class="db-bar-fill" data-w="{{ subject.percent }}"></div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="db-empty">
+                        <div class="db-empty-icon">📭</div>
+                        No subjects assigned yet.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="db-card">
+                <div class="db-card-hd">
+                    <div class="db-card-title">Recent Activity</div>
+                    <div class="db-card-badge">Latest Updates</div>
+                </div>
+                <div class="db-activity">
+                    {% for item in recent_completions %}
+                    <div class="db-act">
+                        <div class="db-act-icon">✅</div>
+                        <div>
+                            <div class="db-act-text">
+                                Completed <strong>{{ item.topic.name }}</strong>
+                                in {{ item.topic.subject.name }}
+                            </div>
+                            <div class="db-act-time">{{ item.completed_at|timesince }} ago</div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="db-empty">
+                        <div class="db-empty-icon">🌱</div>
+                        No completed topics yet. Mark your first one!
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT COL -->
+        <div class="db-col">
+
+            <!-- Weekly Streak -->
+            <div class="db-card">
+                <div class="db-card-hd">
+                    <div class="db-card-title">Weekly Streak</div>
+                    <div class="db-card-badge">🔥 Active</div>
+                </div>
+
+                <div class="db-week">
+                    {% for day in week_activity %}
+                    <div class="db-day">
+                        <div class="db-day-dot {% if day.today %}today{% elif day.active %}active{% endif %}">
+                            {{ day.letter }}
+                        </div>
+                        <div class="db-day-lbl">{{ day.label }}</div>
+                    </div>
+                    {% empty %}
+                    {% for dl in "MTWTFSS" %}
+                    <div class="db-day">
+                        <div class="db-day-dot">{{ dl }}</div>
+                        <div class="db-day-lbl">&nbsp;</div>
+                    </div>
+                    {% endfor %}
+                    {% endfor %}
+                </div>
+
+                <div class="db-streak-total">
+                    <div class="db-streak-num">{{ streak_days|default:"0" }}</div>
+                    <div class="db-streak-lbl">day streak</div>
+                </div>
+            </div>
+
+            <!-- Performance Snapshot -->
+            <div class="db-card">
+                <div class="db-card-hd">
+                    <div class="db-card-title">Performance Snapshot</div>
+                    <div class="db-card-badge">Smart Stats</div>
+                </div>
+                <div class="db-perf">
+                    <div class="db-perf-box">
+                        <div class="db-perf-val">{{ overall_progress }}%</div>
+                        <div class="db-perf-lbl">Syllabus Covered</div>
+                    </div>
+                    <div class="db-perf-box">
+                        <div class="db-perf-val">{{ completed_topics }}</div>
+                        <div class="db-perf-lbl">Tasks Finished</div>
+                    </div>
+                    <div class="db-perf-box">
+                        <div class="db-perf-val">{{ pending_topics }}</div>
+                        <div class="db-perf-lbl">Topics Pending</div>
+                    </div>
+                    <div class="db-perf-box">
+                        <div class="db-perf-val">{{ total_subjects }}</div>
+                        <div class="db-perf-lbl">Subjects Active</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Academic Insight -->
+            <div class="db-card">
+                <div class="db-card-hd">
+                    <div class="db-card-title">Academic Insight</div>
+                    <div class="db-card-badge">Daily Motivation</div>
+                </div>
+                <div class="db-quote">
+                    {{ daily_quote }}
+                    <br><br>
+                    <span class="db-quote-hl">{{ pending_topics }} topics remaining</span>
+                    before full syllabus completion.
+                </div>
+            </div>
+
+        </div>
+    </div>
 </div>
 
 {% block extra_js %}
 <script>
-let timer = null;
-let mode = "focus";
-let timeLeft = 1500;
-let session = 1;
-const maxSessions = 4;
+/* ── GREETING ── */
+(function () {
+    var el = document.getElementById('greetingText');
+    if (!el) return;
+    var h = new Date().getHours();
+    var g = h < 12 ? 'Good Morning' : h < 18 ? 'Good Afternoon' : 'Good Evening';
+    var c = h < 12 ? '#fbbf24'      : h < 18 ? '#00ff99'        : '#ff66b3';
+    var raw  = '{{ request.user.username }}';
+    var name = raw.charAt(0).toUpperCase() + raw.slice(1);
+    el.innerHTML = '<span style="color:' + c + '">' + g + ',</span> ' + name + ' \uD83D\uDC4B';
+})();
 
-const timeDisplay = document.getElementById("pomodoroTime");
-const startBtn = document.getElementById("startTimer");
-const resetBtn = document.getElementById("resetTimer");
-const sessionText = document.getElementById("sessionCount");
-const ring = document.getElementById("pomodoroRing");
-const FULL_DASH = 502;
+/* ── STATIC PROGRESS RING ── */
+(function () {
+    var ring = document.getElementById('db-hero-ring');
+    if (!ring) return;
+    var pct  = parseFloat('{{ overall_progress }}') || 0;
+    var r    = 62;
+    var circ = 2 * Math.PI * r;   /* ≈ 389.6 */
+    var dash = (pct / 100) * circ;
+    /* tiny delay so CSS transition fires */
+    setTimeout(function () {
+        ring.style.strokeDasharray = dash + ' ' + circ;
+    }, 100);
+})();
 
-function updateDisplay() {
-  const m = Math.floor(timeLeft / 60);
-  const s = timeLeft % 60;
-  timeDisplay.textContent = m + ":" + (s < 10 ? "0" : "") + s;
-  const progress = timeLeft / (mode === "focus" ? 1500 : 300);
-  ring.style.strokeDashoffset = FULL_DASH * (1 - progress);
-}
-function startTimer() {
-  if (timer) return;
-  startBtn.textContent = "Pause";
-  timer = setInterval(() => {
-    timeLeft--;
-    updateDisplay();
-    if (timeLeft <= 0) {
-      clearInterval(timer);
-      timer = null;
-      if (window.playSound) playSound("complete");
-
-      if (mode === "focus") {
-        // ✅ SAVE SESSION TO DATABASE
-        fetch("/save-pomodoro/", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": getCookie("csrftoken"),
-          },
-          body: JSON.stringify({ duration: 25 }),
-        })
-        .then(res => res.json())
-        .then(data => {
-          if (data.success) {
-            updateTodayUI();
-            updateStreakUI();
-          }
-        });
-
-        mode = "break";
-        timeLeft = 300;
-        showToast("Break time! Session saved 🎉");
-
-      } else {
-        session++;
-        sessionText.textContent = session;
-        if (session > maxSessions) {
-          showToast("All sessions complete 🎉");
-          resetAll();
-          return;
-        }
-        mode = "focus";
-        timeLeft = 1500;
-        showToast("Back to focus!");
-      }
-
-      updateDisplay();
-      startTimer();
-    }
-  }, 1000);
-}
-
-// ✅ CSRF helper — add this right below startTimer
-function getCookie(name) {
-  let cookieValue = null;
-  if (document.cookie && document.cookie !== '') {
-    document.cookie.split(';').forEach(cookie => {
-      const c = cookie.trim();
-      if (c.startsWith(name + '=')) {
-        cookieValue = decodeURIComponent(c.substring(name.length + 1));
-      }
-    });
-  }
-  return cookieValue;
-}
-function pauseTimer() {
-  clearInterval(timer);
-  timer = null;
-  startBtn.textContent = "Resume";
-}
-
-function resetAll() {
-  clearInterval(timer);
-  timer = null;
-  mode = "focus";
-  timeLeft = 1500;
-  session = 1;
-  sessionText.textContent = session;
-  startBtn.textContent = "Start";
-  updateDisplay();
-}
-
-startBtn.addEventListener("click", () => {
-  if (!timer) startTimer();
-  else pauseTimer();
+/* ── PROGRESS BARS ── */
+document.querySelectorAll('.db-bar-fill').forEach(function (el) {
+    var w = el.getAttribute('data-w') || '0';
+    setTimeout(function () { el.style.width = w + '%'; }, 150);
 });
-resetBtn.addEventListener("click", resetAll);
-updateDisplay();
 
-function showToast(msg) {
-  const t = document.createElement("div");
-  t.innerText = msg;
-  t.style.cssText = "position:fixed;bottom:30px;left:50%;transform:translateX(-50%);padding:12px 20px;background:rgba(0,0,0,0.8);color:#fff;border-radius:10px;z-index:999999;";
-  document.body.appendChild(t);
-  setTimeout(() => t.remove(), 2000);
-}
-
-function getStreak() {
-  const sessions = JSON.parse(localStorage.getItem("pomodoroSessions") || "[]");
-  if (sessions.length === 0) return 0;
-  const days = new Set(sessions.map(s => new Date(s.date).toDateString()));
-  const sortedDays = Array.from(days).map(d => new Date(d)).sort((a, b) => b - a);
-  let streak = 0;
-  let current = new Date();
-  for (let i = 0; i < sortedDays.length; i++) {
-    const diff = Math.floor((current - sortedDays[i]) / (1000 * 60 * 60 * 24));
-    if (diff === i) streak++;
-    else break;
-  }
-  return streak;
-}
-
-function updateStreakUI() {
-  const streak = getStreak();
-  const el = document.getElementById("streakCount");
-  if (!el) return;
-  el.textContent = `🔥 ${streak} day streak`;
-  if (streak === 0) { el.style.opacity = "0.6"; el.style.boxShadow = "none"; }
-  else if (streak < 3) { el.style.boxShadow = "0 0 10px rgba(255,100,0,0.3)"; }
-  else { el.style.boxShadow = "0 0 18px rgba(255,0,120,0.5)"; }
-}
-updateStreakUI();
-
-function getTodayStats() {
-  const sessions = JSON.parse(localStorage.getItem("pomodoroSessions") || "[]");
-  const today = new Date().toDateString();
-  let count = 0, minutes = 0;
-  sessions.forEach(s => {
-    if (new Date(s.date).toDateString() === today) {
-      count++;
-      minutes += s.duration || 25;
-    }
-  });
-  return { count, minutes };
-}
-function updateTodayUI() {
-  const sessionsEl = document.getElementById("todaySessions");
-  const minutesEl = document.getElementById("todayMinutes");
-  if (!sessionsEl || !minutesEl) return;
-
-  // ✅ From Django context
-  const count = {{ sessions_today }};
-sessionsEl.textContent = count;
-document.getElementById("sessionWord").textContent = count === 1 ? "session" : "sessions";
-document.getElementById("todaySessions").textContent = count;
-  minutesEl.textContent = "{{ total_minutes_today }}";
-}
-updateTodayUI();
-
-function renderHeatmap() {
-  const grid = document.getElementById("heatmapGrid");
-  if (!grid) return;
-  grid.innerHTML = "";
-
-  // ✅ Data from Django instead of localStorage
-  const heatmapData = JSON.parse('{{ heatmap_data|escapejs }}');
-
-  heatmapData.forEach(count => {
-    const cell = document.createElement("div");
-    cell.classList.add("heat-cell");
-    if (count === 1) cell.classList.add("active-1");
-    else if (count === 2) cell.classList.add("active-2");
-    else if (count >= 3) cell.classList.add("active-3");
-    grid.appendChild(cell);
-  });
-}
-renderHeatmap(); 
-
-function renderSessionFeed() {
-  const container = document.getElementById("sessionList");
-  if (!container) return;
-  container.innerHTML = "";
-
-  // ✅ Data from Django instead of localStorage
-  const sessions = [
-    {% for s in recent_sessions %}
-    {
-      time: "{{ s.created_at|date:'h:i A' }}",
-      duration: {{ s.duration_minutes }},
-    },
-    {% endfor %}
-  ];
-
-  if (sessions.length === 0) {
-    container.innerHTML = `<div class="session-empty">No sessions yet — start your first focus 🚀</div>`;
-    return;
-  }
-
-  sessions.forEach(s => {
-    const item = document.createElement("div");
-    item.className = "session-item fade-in";
-    item.innerHTML = `
-      <div>Focus session</div>
-      <div class="session-time">${s.time} · ${s.duration} mins</div>
-    `;
-    container.appendChild(item);
-  });
-}
-renderSessionFeed();</script>
-
-<script id="greeting_js">
-function getGreetingData() {
-  const hour = new Date().getHours();
-  if (hour < 12) return { text: "Good morning", color: "#facc15" };
-  if (hour < 18) return { text: "Good afternoon", color: "#10b981" };
-  return { text: "Good evening", color: "#8b5cf6" };
-}
-
-function updateGreeting() {
-  const el = document.getElementById("greetingText");
-  if (!el) return;
-  const data = getGreetingData();
-  const name = "{{ request.user.username }}";
-  const formattedName = name.charAt(0).toUpperCase() + name.slice(1);
-  el.innerHTML = `
-    <span class="greet-text" style="color:${data.color}">${data.text},</span>
-    <span class="greet-name">${formattedName}</span>
-    <span class="greet-emoji">👋</span>`;
-}
-updateGreeting();
-
+/* ── CARD TILT ── */
+document.querySelectorAll('.db-card, .db-stat').forEach(function (card) {
+    card.addEventListener('mousemove', function (e) {
+        var r  = card.getBoundingClientRect();
+        var rx = (e.clientY - r.top  - r.height / 2) / 32;
+        var ry = (r.width / 2 - (e.clientX - r.left)) / 32;
+        card.style.transform =
+            'perspective(800px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg) translateY(-4px)';
+    });
+    card.addEventListener('mouseleave', function () {
+        card.style.transform = '';
+    });
+});
 </script>
 {% endblock %}
+
 {% endblock %}

@@ -154,16 +154,19 @@
 
         <div class="topbar-side topbar-actions">
           {% block top_actions %}{% endblock %}
-          <div class="theme-switch">
-  <input type="checkbox" id="theme-toggle">
+<div class="theme-switch">
+  <input type="checkbox" id="theme-toggle" hidden>
+
   <label for="theme-toggle" class="toggle-label">
-    <span class="icon sun">☀️</span>
-    <span class="icon moon">🌙</span>
-    <span class="toggle-ball"></span>
+    <span class="toggle-track"></span>
+
+    <span class="toggle-ball">
+      <span class="toggle-icon">🌙</span>
+    </span>
   </label>
 </div>
-<a href="{% url 'logout' %}" class="notice-pill logout-btn">
-  Logout
+<a href="{% url 'logout' %}" class="logout-btn">
+  <span>Logout</span>
 </a>
         </div>
       </header>
