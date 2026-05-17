@@ -8,7 +8,8 @@ from django.db.models import Sum, Count, Q
 from datetime import timedelta, date, datetime
 import json
 import random
-
+from .models import FocusTask
+from .models import FocusTask
 from .models import (
     TimetableEntry,
     UserProfile,
@@ -169,9 +170,22 @@ def get_daily_quote():
     ]
 
     return random.choice(quotes)
+
 @login_required
 def dashboard(request):
+    if request.method == "POST":
 
+         task = request.POST.get("focus_task")
+
+         if task:
+
+               FocusTask.objects.create(
+
+                       user=request.user,
+
+                        title=task
+
+               )
     profile, _ = UserProfile.objects.get_or_create(
         user=request.user
     )
@@ -447,6 +461,11 @@ def dashboard(request):
     topics_needed = (
         total_topics - completed_topics
     )
+    weekly_data = [40, 65, 80, 55, 95, 70, 88]
+    focus_tasks = FocusTask.objects.filter(
+    user=request.user,
+    completed=False
+    ).order_by('-created_at')
 
     # =========================================
     # CONTEXT
@@ -455,14 +474,14 @@ def dashboard(request):
     context = {
 
         'profile': profile,
-
+        "focus_tasks": focus_tasks,
         # Study Stats
         'sessions_today': sessions_today.count(),
 
         'total_minutes_today': total_minutes_today,
 
         'productivity_status': productivity_status,
-
+        "weekly_data": weekly_data,
         # Subject Stats
         'total_subjects': total_subjects,
 
@@ -507,8 +526,11 @@ def dashboard(request):
 
         # Quotes
         'daily_quote': daily_quote,
-    }
 
+        # Focus Tasks
+        'focus_tasks': focus_tasks,
+    }
+   
     return render(
 
         request,
@@ -1929,3 +1951,18 @@ def subject_progress_api(request):
 
     return JsonResponse({'data': result})
 
+@login_required
+def complete_focus_task(request, task_id):
+
+    task = get_object_or_404(
+        FocusTask,
+        id=task_id,
+        user=request.user
+    )
+
+    task.completed = True
+    task.save()
+
+    return JsonResponse({
+        "success": True
+    })

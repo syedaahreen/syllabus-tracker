@@ -24,6 +24,32 @@
   <meta name="apple-mobile-web-app-title" content="Syllabus Tracker">
 </head>
 <body>
+  <div class="loader-screen">
+
+    <div class="loader-logo">
+        Syllabus Tracker
+    </div>
+
+    <div class="loader-ring"></div>
+
+</div>
+  <div class="particles">
+
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+
+</div>
+  <div class="aurora-bg">
+    <span></span>
+    <span></span>
+    <span></span>
+</div>
+  <div class="cursor-glow"></div>
   <div class="app-backdrop" aria-hidden="true">
     <div class="backdrop-orb orb-a"></div>
     <div class="backdrop-orb orb-b"></div>
@@ -50,7 +76,7 @@
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-top">
         <a href="{% if profile.role == 'principal' %}{% url 'principal_dashboard' %}{% elif profile.role == 'teacher' %}{% url 'teacher_dashboard' %}{% else %}{% url 'dashboard' %}{% endif %}" class="brand-lockup">
-          <div class="brand-mark">ST</div>
+          <div class="brand-mark">✦</div>
           <div>
             <div class="brand-kicker">Academic OS</div>
             <div class="brand-name">Syllabus Tracker</div>
@@ -118,7 +144,8 @@
             <img src="{{ profile.avatar_photo.url }}" alt="{{ request.user.get_full_name }}">
           </span>
           {% else %}
-          <span class="avatar" style="background:{{ profile.avatar_color|default:'#2563eb' }};">
+          <span class="avatar"
+            style="background-color: {{ profile.avatar_color|default:'#2563eb' }};">
             {{ profile.get_initials }}
           </span>
           {% endif %}
@@ -886,6 +913,163 @@ document.addEventListener('DOMContentLoaded', () => {
       localStorage.setItem("theme", "light");
     }
   });
+</script>
+<script>
+
+const glow = document.querySelector('.cursor-glow');
+
+document.addEventListener('mousemove', (e)=>{
+
+    glow.style.left = e.clientX + 'px';
+    glow.style.top = e.clientY + 'px';
+
+});
+
+</script>
+<script>
+
+const tiltCards = document.querySelectorAll(
+'.card, .db-card, .db-stat, .subject-card'
+);
+
+tiltCards.forEach(card => {
+
+    card.addEventListener('mousemove', (e)=>{
+
+        const rect = card.getBoundingClientRect();
+
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+
+        const rotateX = ((y - centerY) / 18);
+        const rotateY = ((centerX - x) / 18);
+
+        card.style.transform = `
+            rotateX(${rotateX}deg)
+            rotateY(${rotateY}deg)
+            translateY(-4px)
+        `;
+    });
+
+    card.addEventListener('mouseleave', ()=>{
+
+        card.style.transform = `
+            rotateX(0deg)
+            rotateY(0deg)
+            translateY(0px)
+        `;
+    });
+
+});
+
+</script>
+<script>
+
+/* =========================================
+   MAGNETIC BUTTON EFFECT FIXED
+========================================= */
+
+document.addEventListener('DOMContentLoaded', ()=>{
+
+    const buttons = document.querySelectorAll(
+    'button, .btn, .add-btn, .theme-toggle'
+    );
+
+    buttons.forEach((btn)=>{
+
+        btn.addEventListener('mousemove', (e)=>{
+
+            const rect = btn.getBoundingClientRect();
+
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            const moveX =
+            (x - rect.width / 2) / 8;
+
+            const moveY =
+            (y - rect.height / 2) / 8;
+
+            btn.style.transition =
+            'transform .08s linear';
+
+            btn.style.transform =
+            `translate(${moveX}px, ${moveY}px) scale(1.05)`;
+
+        });
+
+        btn.addEventListener('mouseleave', ()=>{
+
+            btn.style.transition =
+            'transform .35s ease';
+
+            btn.style.transform =
+            'translate(0px,0px) scale(1)';
+        });
+
+    });
+
+});
+
+</script>
+<script>
+
+/* =========================================
+   SMOOTH PAGE TRANSITIONS
+========================================= */
+
+document.querySelectorAll('a').forEach(link=>{
+
+    const href = link.getAttribute('href');
+
+    if(
+        href &&
+        !href.startsWith('#') &&
+        !href.startsWith('javascript') &&
+        !link.hasAttribute('target')
+    ){
+
+        link.addEventListener('click', function(e){
+
+            e.preventDefault();
+
+            document.body.classList.add('page-exit');
+
+            setTimeout(()=>{
+
+                window.location = href;
+
+            }, 300);
+
+        });
+
+    }
+
+});
+
+</script>
+<script>
+
+/* =========================================
+   LOADER SCREEN
+========================================= */
+
+window.addEventListener('load', ()=>{
+
+    const loader =
+    document.querySelector('.loader-screen');
+
+    setTimeout(()=>{
+
+        loader.classList.add('hide');
+
+    }, 1200);
+
+});
+
 </script>
 </body>
 </html>

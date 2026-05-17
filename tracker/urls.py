@@ -11,6 +11,11 @@ urlpatterns = [
     # Dashboard
     path('dashboard/', views.dashboard, name='dashboard'),
 
+path(
+    'complete-focus-task/<int:task_id>/',
+    views.complete_focus_task,
+    name='complete_focus_task'
+),
     # Subjects
     # Topics
     path('subjects/<int:subject_id>/topics/create/', views.topic_create, name='topic_create'),
